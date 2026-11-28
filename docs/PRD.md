@@ -1,8 +1,8 @@
 # Product Requirements Document
 
-Status: In review | Owner: @bankole2000 | Version: 0.4 | Last updated: 2026-11-28
+Status: In review | Owner: @bankole2000 | Version: 0.5 | Last updated: 2026-11-28
 References: FEATURES.md (users U-, resources R-, surfaces S-, journeys J-, features FT-)
-<!-- review:focus "Vision and problem", FR-004, FR-009, FR-011, FR-021, FR-024, FR-025, FR-027, FR-028, FR-029, FR-034, "Open decisions" -->
+<!-- review:focus "Vision and problem", "Users", FR-009, FR-011, FR-021, FR-025, FR-027, FR-029, "Out of scope / stretch", "Business rules and glossary", "Constraints and risks", "Open decisions" -->
 
 FEATURES.md feeds this document. When features are approved or changed there, the requirements below are updated to match, and each requirement lists the features it covers.
 
@@ -12,12 +12,16 @@ Family Story is a public genealogy platform that models human relationships as a
 ## Users
 The user list (U-) lives in FEATURES.md. Summarize here who they are and what each needs most.
 
-{{Primary users, needs and key use cases, referring to U- IDs}}
+- **Members (U-02)** are the main users. They build family trees (real or fictional) or contribute to existing ones, record people, relationships, places, life events and media, share life updates, and discover how relatives are connected (J-01, J-02, J-03, J-05, J-06, J-09). They need control over who sees what they share and over the records about themselves (J-11), and can propose new relationship and event types (J-12).
+- **Tree owners (U-04)** are members who govern a tree: its visibility, its members and their roles, the approval rules for contributors' changes, and links to other trees (J-04, J-10).
+- **Visitors (U-01)** browse and search public trees and read the life stories of people who have died, without an account (J-07).
+- **Platform admins (U-05)** review reports about public content, hide content that breaks the rules, and maintain the catalogue of relationship, event and entity types (J-08, J-12).
+- **The system (U-03)** enforces access and validity rules, records change history, sends notifications and suggests discoveries.
 
 ## Platforms
 The surfaces each feature is offered on (S-) are listed in FEATURES.md. Record here why the MVP ships on these platforms and which are deliberately deferred.
 
-{{Which platforms the MVP ships on (web, iOS, Android, Windows/macOS/Linux desktop, internal admin/operations tools, API for third parties) and why; platforms deliberately deferred}}
+The MVP ships as the web app (S-01) and the installed mobile and desktop app (S-02), both served by the api (S-03). Admin screens for reports and the type catalogue are on the web app only. {{Which mobile and desktop operating systems and why; platforms deliberately deferred}}
 
 ## Objectives and success criteria
 - OBJ-001: {{objective and measurable success criterion}}
@@ -65,25 +69,54 @@ The Features column lists the FEATURES.md features (FT-) each requirement covers
 | FR-034 | FT-081 | Members can create trees of fictional characters, labelled as fictional; living-person rules don't apply to them, and they can be linked to fictional or real trees. | A fictional tree and its people carry a "Fictional" label everywhere, including search; its characters show in full on public trees. | Should |
 
 ## Out of scope / stretch
-- {{Deferred capability}}
+- Comments and reactions on life updates: intentionally left out for now (FEATURES.md, Gaps).
+- Sources and documents: not a priority; documents may later become a media type (FEATURES.md, Gaps).
+- GEDCOM import and export: not drafted; likely wanted soon after launch (FEATURES.md, Gaps).
+- Linking family trees (J-10): approved, planned for M6, after launch (ROADMAP.md).
 
 ## Business rules and glossary
 Resources (R-) in FEATURES.md are the main glossary terms; define them here once, with their rules.
 
-- BR-001: {{Rule, constraints, edge cases}}
-- {{Term}}: {{Meaning}}
+- BR-001: Private trees: anyone who isn't a member gets "not found" for the tree and everything in it, so nothing shows that it exists (FT-049).
+- BR-002: Living people don't have to consent to being added (e.g. parents add their children, someone adds a long-lost friend), but they can ask to be removed (FT-072). On public trees, living people show as "Living person", with no details and no media showing them (FT-047). Who counts as living is an open decision.
+- BR-003: A relationship claimed with another member needs that member's confirmation; until then only the proposer sees it, marked "Pending". Which types need confirmation is a setting, by default all non-family types (FT-059, FT-060).
+- BR-004: Contributors' changes need owner approval when the tree requires it (on by default). The number of approvals is set per tree, from 0 up to the number of owners, default 1, and finer rules can apply per kind of change and per contributor. Owners' own changes never need approval (FT-026, FT-067, FT-068).
+- BR-005: A tree always has at least one owner: the last owner must appoint another before leaving or being removed (FT-069).
+- BR-006: Fictional trees are labelled as fictional everywhere; living-person rules don't apply to them; they can be linked to fictional and real trees (FT-081).
+- BR-007: Two trees are linked only when both sides confirm, and each side chooses what the other sees (FT-062, FT-063).
+- BR-008: When a member deletes their account, they choose which records about themselves to delete with it; person records they keep show as "Deleted user" (FT-070, FT-071).
+- BR-009: A person tagged in media can remove the tag or hide the media (FT-073).
+- BR-010: Media file size and video length limits are configurable settings (FT-058).
+- Family tree (R-01): a collection of people and the relationships between them, private or public, real or fictional, with owners and an approval setting.
+- Person (R-02): someone in a tree, human or pet.
+- Relationship (R-03): a typed link between two people: family (parent, child, partner or spouse, sibling) or other (friend, lover, pet owner and more from the type catalogue).
+- Place (R-04): somewhere events happen, such as a school, workplace or city; shared between trees.
+- Life event (R-05): "event happened to person at place": a type, a date or date range, a place, the people involved with their roles, and its media.
+- Change request (R-06): a contributor's proposed addition, edit or removal in a tree that requires approval, or a person's request to be removed.
+- Life update (R-07): a post by a member about themselves or a relative, with its own audience.
+- Tree membership (R-08): a member's role on a tree: owner, contributor or viewer.
+- Account (R-09): a member's sign-in and profile.
+- Connection insight (R-10): an answer from the relationship graph, e.g. relatives who share a place or how two people are related.
+- Life story (R-11): one person's life events in date order.
+- Change history (R-12): the record of every change applied to a tree.
+- Notification (R-13): an in-app or email message about something that needs or concerns a member.
+- Content report (R-14): a report that public content breaks the rules.
+- Media (R-15): a photo or video, linked to the people, place and event it shows.
+- Tree link (R-16): a confirmed link between two trees.
+- Type (R-17): an entry in the catalogue of relationship, event and entity types.
 
 ## Non-functional requirements
 - NFR-001: {{Performance target and measurement}}
 - {{Accessibility, reliability, privacy, security, data retention targets}}
 
 ## Constraints and risks
-{{Budget, time, dependencies, domain/legal requirements}}
+- Domain and legal: the product stores personal data about living people who haven't consented to it, including children (BR-002). It needs a privacy and legal review (e.g. GDPR) before public trees ship in M2.
+- {{Budget, time and dependencies}}
 
 ## Open decisions
 - Monetization model, including storage limits for media (FEATURES.md, Gaps). Owner: @bankole2000. Needed before launch (M5).
 - Who counts as a living person, who decides removal requests and how the requester's identity is checked; privacy and legal review (e.g. GDPR). Owner: @bankole2000. Needed before public trees ship (M2).
-- {{Question, owner, decision needed by}}
+- Whether fictional people are left out of insights about real families (FEATURES.md, Gaps). Owner: @bankole2000. Needed before connection insights ship (M4).
 
 ## Approval
 {{Human approver, date, approved revision}}

@@ -72,7 +72,7 @@ This section is the single source of truth for project commands. Other documents
 - What needs you: `scripts/agent digest`
 - Test the scripts: `node --test scripts/test/`
 - Features check: `node scripts/check-features.mjs`
-- GitHub setup: `bash scripts/setup-github.sh --all --project <number> --dry-run` (without `--dry-run` it changes GitHub: owner only)
+- GitHub setup: `bash scripts/setup-github.sh --all --repo Bankole2000/family-story --apps web,app,api --approvals 0 --project 9 --dry-run` (without `--dry-run` it changes GitHub: owner only)
 
 ### All apps (repo root)
 - Install: {{command}}
