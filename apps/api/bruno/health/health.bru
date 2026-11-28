@@ -1,0 +1,41 @@
+meta {
+  name: GET /health
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/health
+  body: none
+  auth: none
+}
+
+headers {
+  X-Request-Id: bruno-health
+}
+
+docs {
+  Reports whether the api and its databases are working. 200 when PostgreSQL and Neo4j
+  answer; 503 with "status": "degraded" otherwise. Needs `just db-up` and `just api dev`.
+}
+
+tests {
+  test("answers 200 with status ok", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().status).to.equal("ok");
+  });
+
+  test("reports both databases as ok", function () {
+    const checks = res.getBody().checks;
+    expect(checks.postgres).to.equal("ok");
+    expect(checks.neo4j).to.equal("ok");
+  });
+
+  test("includes the api version", function () {
+    expect(res.getBody().version).to.be.a("string").and.not.be.empty;
+  });
+
+  test("echoes the request id", function () {
+    expect(res.getHeader("x-request-id")).to.equal("bruno-health");
+  });
+}

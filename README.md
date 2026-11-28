@@ -131,6 +131,7 @@ This section is the single source of truth for project commands. Other documents
 - Typecheck: `just api typecheck`
 - Build: `just api build`
 - Migrations: `just api migrate`
+- Bruno collection (`apps/api/bruno`): open the folder in Bruno with the `local` environment, or run it with `just api collection-run` while `just api dev` is running; `just api collection-check` fails when an operation in the spec has no request
 - OpenAPI spec: `just api openapi` writes `packages/api-contract/openapi.json`; `just contracts` regenerates every contract, and `just contracts-check` fails when one is out of date
 
 Infrastructure (if `infra/` exists): plan {{command}} · validate/lint {{command}}. Applying is a release step; see `docs/DEPLOYMENT.md`.
