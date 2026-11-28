@@ -37,21 +37,30 @@ check:
     done
     node scripts/check-features.mjs
 
-# Regenerate the api's OpenAPI spec, then the TypeScript client (TASK-002, TASK-004).
+# Regenerate the api's OpenAPI spec, then the TypeScript client from it (TASK-002, TASK-004).
 contracts:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    s=" $(just --summary) "
-    if [[ "$s" == *" api::openapi "* ]]; then just api openapi; else echo "api not created yet: no spec to generate"; fi
-    if [[ "$s" == *" api-contract::generate "* ]]; then just api-contract generate; else echo "api-contract not created yet: no client to generate"; fi
+    just api openapi
+    just api-contract generate
 
-# Fail when the committed spec or client differs from what the generators produce.
+# Fail when the committed spec or client differs from what the generators produce. Both are
+# generated into target/contracts-check/ (gitignored) and compared; nothing committed changes.
 contracts-check:
     #!/usr/bin/env bash
     set -euo pipefail
-    just contracts
-    if [[ -n "$(git status --porcelain -- packages/api-contract)" ]]; then
-      git status --short -- packages/api-contract
+    tmp="{{justfile_directory()}}/target/contracts-check"
+    rm -rf "$tmp" && mkdir -p "$tmp"
+    just api openapi "$tmp/openapi.json" >/dev/null
+    just api-contract generate "$tmp/openapi.json" "$tmp/schema.d.ts" >/dev/null 2>&1
+    stale=0
+    for pair in "openapi.json:packages/api-contract/openapi.json" "schema.d.ts:packages/api-contract/src/generated/schema.d.ts"; do
+      fresh="$tmp/${pair%%:*}" committed="${pair#*:}"
+      if ! diff -q "$fresh" "$committed" >/dev/null 2>&1; then
+        echo "Out of date: $committed" >&2
+        diff -u "$committed" "$fresh" | head -40 >&2 || true
+        stale=1
+      fi
+    done
+    if [[ $stale == 1 ]]; then
       echo "Contracts are out of date: run 'just contracts' and commit the result." >&2
       exit 1
     fi

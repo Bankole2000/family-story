@@ -107,6 +107,14 @@ This section is the single source of truth for project commands. Other documents
 - Build: `just ui build` (library build into `dist/`; web and app compile the source themselves)
 - Consumers: after a change, also run the web and app checks
 
+### api-contract (packages/api-contract)
+- Generate: `just contracts` (the api's spec, then the TypeScript types); `just contracts-check` fails when either is out of date
+- Test: `just api-contract test` (includes type-level tests)
+- Lint: `just api-contract lint`
+- Typecheck: `just api-contract typecheck`
+- Build: `just api-contract build`
+- Consumers: after a change, also run the web and app checks
+
 ### app
 - Run locally: {{command}}
 - Test: {{command}}
