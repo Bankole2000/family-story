@@ -19,6 +19,7 @@ Use this app's block in the README [Commands](../../README.md#commands) section.
 - `src/state.rs`: the PostgreSQL pool and the Neo4j connection, both lazy, so the api serves while a database is down.
 - `src/bin/openapi.rs` and `src/bin/migrate.rs`: the spec generator and the migration runner.
 - `tests/`: integration tests through the full router (`tower::ServiceExt::oneshot`), no server needed.
+- `bruno/`: the Bruno collection for manual testing, one request per operation in the spec (environment `local`). `scripts/collection-check.mjs` fails when an operation has no request, so add a `.bru` request with tests for every new endpoint.
 
 ## Rules for this app
 - Configuration: secrets come from the secret store named in docs/DEPLOYMENT.md and are never logged. Every variable has a safe local default and is documented in `.env.example`.
