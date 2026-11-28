@@ -100,6 +100,13 @@ This section is the single source of truth for project commands. Other documents
 - Typecheck: {{command or N/A}}
 - Build: {{command}}
 
+### ui (packages/ui)
+- Test: `just ui test`
+- Lint: `just ui lint` (ESLint and Prettier; `just ui format` fixes formatting)
+- Typecheck: `just ui typecheck`
+- Build: `just ui build` (library build into `dist/`; web and app compile the source themselves)
+- Consumers: after a change, also run the web and app checks
+
 ### app
 - Run locally: {{command}}
 - Test: {{command}}
