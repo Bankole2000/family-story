@@ -4,29 +4,29 @@
 # @org/team names, and add or remove lines to match apps/ and packages/.
 
 # Default owner for everything not matched below
-* @{{default-owner}}
+* @bankole2000
 
 # Apps
-/apps/{{app 1, e.g. web}}/ @{{owner}}
-/apps/{{app 2, e.g. api}}/ @{{owner}}
-/apps/{{app 3, e.g. mobile}}/ @{{owner}}
+/apps/web/ @bankole2000
+/apps/app/ @bankole2000
+/apps/api/ @bankole2000
 
 # Shared code affects every consumer; one line per package if owners differ
-/packages/ @{{owner}}
+/packages/ @bankole2000
 
 # Infrastructure: changes here reach production
-/infra/ @{{owner}}
+/infra/ @bankole2000
 
 # Project rules and CI
-/docs/ @{{owner}}
-/AGENTS.md @{{owner}}
-/.github/ @{{owner}}
+/docs/ @bankole2000
+/AGENTS.md @bankole2000
+/.github/ @bankole2000
 
 # Agent workflow and its guard rails: changes here change what agents may do
-/.claude/ @{{owner}}
-/scripts/ @{{owner}}
-/.github/risk-rules.json @{{owner}}
-/.github/workflows/risk-gate.yml @{{owner}}
+/.claude/ @bankole2000
+/scripts/ @bankole2000
+/.github/risk-rules.json @bankole2000
+/.github/workflows/risk-gate.yml @bankole2000
 
 # Release automation: changes here reach production. Last, so it overrides /.github/
-/.github/workflows/release.yml @{{release owner}}
+/.github/workflows/release.yml @bankole2000

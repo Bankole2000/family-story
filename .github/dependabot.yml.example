@@ -1,5 +1,7 @@
 # Rename to dependabot.yml once your apps and package managers exist.
-# Keep the ecosystems you use and delete the rest.
+# Keep the ecosystems you use and delete the rest. Apps: web, app (mobile, desktop), api.
+# Which of npm, pip, gradle and swift stay depends on the stacks chosen in
+# docs/TECHNICAL.md (Components, ADR-001); no infra/, so no Terraform entry.
 #
 # Workspaces with ONE root lockfile (pnpm/npm/yarn workspaces): use directory "/".
 # Apps with their OWN lockfiles: list them with "directories" (wildcards allowed).
@@ -28,21 +30,15 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
 
-  # Infrastructure-as-code (Terraform shown; adjust to the ADR-002 tool)
-  - package-ecosystem: terraform
-    directory: /infra
-    schedule:
-      interval: weekly
-
-  # Native Android (Gradle) — mobile app
+  # Native Android (Gradle) — app (mobile)
   - package-ecosystem: gradle
-    directory: /apps/mobile/android
+    directory: /apps/app/android
     schedule:
       interval: weekly
 
-  # Native iOS (Swift Package Manager) — mobile app. Dependabot does not
+  # Native iOS (Swift Package Manager) — app (mobile). Dependabot does not
   # support CocoaPods; update Podfile.lock manually or with a scheduled job.
   - package-ecosystem: swift
-    directory: /apps/mobile/ios
+    directory: /apps/app/ios
     schedule:
       interval: weekly
