@@ -1,8 +1,7 @@
 # Features
 
-Status: In review | Owner: @bankole2000 | Version: 0.6 | Last updated: 2026-11-28
+Status: Approved | Owner: @bankole2000 | Version: 0.7 | Last updated: 2026-11-28
 References: PRD.md (requirements FR-), ROADMAP.md (milestones)
-<!-- review:focus FT-082, "Approval settings" -->
 <!-- review:ignore-columns Requirements, Milestone, Status -->
 
 ## How this file works
@@ -188,7 +187,7 @@ A journey is what one user does to reach a goal, as features in order. The Miles
 | FT-079 | U-03 System | A-01 creates | R-13 Notification | By email, for invitations, family and friend connection requests, tree link requests and being tagged in media; members choose which emails they get | S-03 | The person gets an email with a link to the request or media | Should | FT-033 | J-04 | FR-032 | approved |
 | FT-080 | U-02 Member | A-03 edits | R-07 Life update | Who sees each update: public, all of a tree, chosen trees, and excluding chosen people | S-01, S-02 | Only the chosen audience sees the update | Must | FT-042 | J-06 | FR-033 | approved |
 | FT-081 | U-02 Member | A-01 creates | R-01 Family tree | Fictional: characters from books, films or games, or made up for fun; marked as fictional when created | S-01, S-02 | The tree and its people carry a "Fictional" label everywhere they appear, including search | Should | FT-004 | J-01 | FR-034 | approved |
-| FT-082 | U-04 Tree owner | A-13 approves | R-06 Change request | In part: each item in a request (a created record, an updated field, a removed field or record) is approved or declined on its own, with an optional note per item; approving or declining all at once stays possible | S-01, S-02 | Only the approved items are applied; the contributor sees which items were declined and why | Should | FT-030 | J-04 | — (new) | proposed |
+| FT-082 | U-04 Tree owner | A-13 approves | R-06 Change request | In part: each item in a request (a created record, an updated field, a removed field or record) is approved or declined on its own, with an optional note per item; approving or declining all at once stays possible | S-01, S-02 | Only the approved items are applied; the contributor sees which items were declined and why | Should | FT-030 | J-04 | FR-035 | approved |
 
 ## Coverage matrix
 Generated from the Features table (approved and proposed features only); don't edit it by hand. Each cell lists the actions a user can take on a resource. An empty cell is not an error, but it is worth a look: who can change or remove this resource?
@@ -218,16 +217,16 @@ Decided in the 2026-11-28 review (docs/reviews/2026-11-28-FEATURES.md):
 - **Tagging living people in media:** anyone in a tree can tag a living person; that person can remove the tag or hide the media (FT-073).
 - **Media storage costs:** storage limits are part of the monetization model, which isn't decided yet (PRD, Open decisions). Size and length limits stay configurable settings (TECHNICAL.md).
 - **Notifications by email:** for invitations, connection requests, tree link requests and media tags (FT-079).
-- **Fictional trees** (FT-081): the living-person rules (FT-047, FT-072) don't apply to fictional characters. Fictional trees can be linked to other fictional trees and to real ones, e.g. to show that a film character is played by a real actor, or a cartoon character voiced by a real person. Still open: are fictional people left out of insights about real families?
+- **Fictional trees** (FT-081): the living-person rules (FT-047, FT-072) don't apply to fictional characters. Fictional trees can be linked to other fictional trees and to real ones, e.g. to show that a film character is played by a real actor, or a cartoon character voiced by a real person. Fictional people appear in insights about a real family only as far as the person who created them can access that family, and the real family's tree settings (visibility, members, tree links and what they share) decide which insights are granted (from the owner, docs/reviews/2026-11-28-FEATURES-4.md).
+- **Graph database:** Neo4j, a technical decision (TECHNICAL.md, ADR-004), not a feature.
 - **Life update privacy:** each update has its own audience (FT-080); FT-042's "shared with the tree's members" is the default.
 
 Still open:
 - **GEDCOM import and export:** the standard genealogy file format. Not drafted; likely wanted soon after launch so people can bring existing trees.
 - **Comments and reactions on life updates:** intentionally missing for now.
-- **Graph database choice (Neo4j or Memgraph):** a technical decision for TECHNICAL.md (ADR-004), not a feature.
 
 ## Not features
 Requirements that are not user + action + resource stay in the PRD: quality targets (NFR-), constraints, and "works on every surface" requirements, which the Surfaces list covers.
 
 ## Approval
-Revision 0.5 approved by Bankole on 2026-11-28 (docs/reviews/2026-11-28-FEATURES-3.md). Revision 0.6 adds proposed feature FT-082 and is in review.
+Revision 0.5 approved by Bankole on 2026-11-28 (docs/reviews/2026-11-28-FEATURES-3.md). Revision 0.7 approved by Bankole on 2026-11-28 (docs/reviews/2026-11-28-FEATURES-4.md).
