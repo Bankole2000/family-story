@@ -1,0 +1,34 @@
+# api-contract recipes: `just api-contract <recipe>` from the repository root
+# (README.md, Commands). Recipes run in this folder.
+
+set shell := ["bash", "-euo", "pipefail", "-c"]
+set windows-shell := ["bash", "-euo", "pipefail", "-c"]
+
+# Install the workspace's dependencies.
+install:
+    pnpm install
+
+# Generate the TypeScript types from the spec. `just contracts` runs it after the api's
+# spec generator; `just contracts-check` passes other paths to compare without writing.
+generate spec="openapi.json" out="src/generated/schema.d.ts":
+    pnpm exec openapi-typescript "{{spec}}" --output "{{out}}"
+
+# Client tests, including type-level tests.
+test:
+    pnpm test
+
+# ESLint and Prettier (generated files are skipped).
+lint:
+    pnpm lint
+
+# tsc over the client and tests.
+typecheck:
+    pnpm typecheck
+
+# Compile to dist/ with declarations: checks the package builds on its own.
+build:
+    pnpm build
+
+# Rewrite files with Prettier.
+format:
+    pnpm format

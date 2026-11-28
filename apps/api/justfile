@@ -29,6 +29,6 @@ build:
 migrate:
     cargo run -p api --bin migrate
 
-# Write the OpenAPI spec to packages/api-contract/openapi.json.
-openapi:
-    cargo run -q -p api --bin openapi -- --out ../../packages/api-contract/openapi.json
+# Write the OpenAPI spec to packages/api-contract/openapi.json, or to `out`.
+openapi out="../../packages/api-contract/openapi.json":
+    cargo run -q -p api --bin openapi -- --out "{{out}}"

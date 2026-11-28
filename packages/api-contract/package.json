@@ -1,0 +1,41 @@
+{
+  "name": "@family-story/api-contract",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The api's OpenAPI spec and the typed TypeScript client generated from it",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./openapi.json": "./openapi.json"
+  },
+  "files": [
+    "src",
+    "openapi.json"
+  ],
+  "scripts": {
+    "generate": "openapi-typescript openapi.json --output src/generated/schema.d.ts",
+    "test": "vitest run",
+    "lint": "eslint . && prettier --check \"src/**\" \"*.{ts,js}\" \"package.json\"",
+    "format": "prettier --write \"src/**\" \"*.{ts,js}\" \"package.json\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "openapi-fetch": "^0.17.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.15.0",
+    "eslint-config-prettier": "^10.1.9",
+    "openapi-typescript": "^7.13.0",
+    "prettier": "^3.10.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}
