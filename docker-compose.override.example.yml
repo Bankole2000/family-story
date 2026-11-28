@@ -1,0 +1,10 @@
+# Copy to docker-compose.override.yml (gitignored) for personal extra services.
+# Docker Compose loads it on top of docker-compose.yml automatically. Commented-out
+# services cost nothing until you uncomment them. Keep restart: "no" and bind to 127.0.0.1.
+services: {}
+#  mailpit:
+#    image: axllent/mailpit
+#    restart: "no"
+#    ports:
+#      - "127.0.0.1:18025:8025"
+#      - "127.0.0.1:11025:1025"

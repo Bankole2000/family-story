@@ -1,0 +1,10 @@
+{
+  "name": "family-story",
+  "private": true,
+  "description": "Family Story monorepo root. Commands are in README.md, Commands, and run through just.",
+  "license": "MIT",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=26"
+  }
+}

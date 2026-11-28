@@ -107,6 +107,7 @@ Validation
 - Apps and stack: see docs/TECHNICAL.md, Components, and each `apps/<app>/AGENTS.md`.
 - Commands: see the README [Commands](README.md#commands) section.
 - **Generated parts of docs/FEATURES.md:** the Requirements column, the journeys' Milestone column and the coverage matrix are written by `node scripts/check-features.mjs --write`. Never edit them by hand.
+- **Local ports:** every service with a configurable default port, run from the code or from Docker, uses `1` + its default port, plus 4 (5432 → 15436, 8080 → 18084). Record each in the app's `.env.example` and docs/TECHNICAL.md, Local development.
 - {{Other conventions agents must know, e.g. code style, directories never to edit}}
 
 ## Working with the owner

@@ -59,9 +59,19 @@ Documents drafted or changed by an agent are reviewed by a human with `tools/doc
 6. Repeat until the verdict is Approved. A verdict of Approved with changes counts as approval once the agent has applied every requested change as written; the agent then sets Status to Approved.
 
 ## Local development
-- Prerequisites: {{runtimes and versions, package manager(s), database, mobile and desktop SDKs/simulators, infrastructure CLI if any}}
+- Prerequisites:
+  - Node.js 26 (`.node-version`) and pnpm 12, through Corepack (`corepack enable`) or a standalone install; the version is pinned in `package.json` (`packageManager`).
+  - Rust 1.100 with rustfmt and clippy; `rust-toolchain.toml` pins it, so rustup installs it on first use.
+  - [just](https://just.systems), the task runner (e.g. `winget install Casey.Just`, `brew install just` or `cargo install just`).
+  - Docker with Compose v2, for PostgreSQL and Neo4j.
+  - Bash: Git Bash on Windows. `just` recipes and the scripts run in it.
+  - For the app (from TASK-007): [Tauri's prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS, plus Android Studio for Android, and Xcode (macOS only) for iOS.
+- Set up:
+  1. `just install` installs the TypeScript workspace's dependencies (`pnpm install`).
+  2. `just db-up` starts PostgreSQL (`127.0.0.1:15436`, database `family_story`, user `postgres`, no password) and Neo4j (Bolt `127.0.0.1:17691`, browser http://127.0.0.1:17478, no authentication), and waits until both are healthy. `just db-down` stops them; `just db-reset` deletes their data and starts them clean.
+  3. Run `just` to list every recipe.
 - Configure: for each app, copy `apps/<app>/.env.example` to `apps/<app>/.env` and supply local values. The root `.env.example` covers repository-wide tooling only.
-- Local services: `docker compose up -d` starts the databases and services in `docker-compose.yml`. Put your own extra services in `docker-compose.override.yml` (gitignored; Compose loads it automatically). Defaults for ports, hosts and CORS are in `docs/TECHNICAL.md`, Local development.
+- Local services: `docker-compose.yml` holds the databases. Put your own extra services in `docker-compose.override.yml` (gitignored; Compose loads it automatically), starting from `docker-compose.override.example.yml`. Defaults for ports, hosts and CORS are in `docs/TECHNICAL.md`, Local development.
 
 ## Commands
 This section is the single source of truth for project commands. Other documents and agents refer here. Use "All apps" to check everything before a PR; use an app's block when working inside that app. There is one block per app, package with its own checks, and `infra`; add or delete blocks to match. Write N/A where a command doesn't apply. Keep the blocks separate (blank lines between them), so changes to different apps don't conflict.

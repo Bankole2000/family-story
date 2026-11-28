@@ -1,0 +1,11 @@
+# Cargo workspace (ADR-001): the Rust side of the monorepo.
+# Members are added by the tasks that create them: apps/api (TASK-002) and
+# apps/app/src-tauri (TASK-007).
+[workspace]
+resolver = "2"
+members = []
+
+[workspace.package]
+edition = "2024"
+license = "MIT"
+publish = false

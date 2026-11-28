@@ -1,0 +1,5 @@
+# pnpm workspace (ADR-001): the TypeScript side of the monorepo.
+packages:
+  - apps/web
+  - apps/app
+  - packages/*
