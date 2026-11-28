@@ -31,7 +31,7 @@ One row per deployable app in `apps/`, per shared package in `packages/`, and fo
 | Component | Path | Kind | Stack and version | Deploys to | Owner | Requirements |
 |---|---|---|---|---|---|---|
 | web | apps/web | Web client | Vue 3, TypeScript, Vite (ADR-005); graph and tree drawing library {{chosen in M0, e.g. Cytoscape.js, d3, Vue Flow}} | {{hosting}} | @bankole2000 | FR-001 to FR-033 |
-| app | apps/app | Mobile client, Desktop client | Tauri 2 (Rust shell) with the same Vue 3 and TypeScript front end (ADR-008); {{minimum OS versions}} | {{App Store / Google Play / desktop distribution}} | @bankole2000 | FR-001 to FR-033, except the admin-only FR-022 and FR-031 review screens (web only) |
+| app | apps/app | Mobile client, Desktop client | Tauri 2 (Rust shell) with the same Vue 3 and TypeScript front end (ADR-008); minimum OS versions (owner, 2026-11-28, Tauri 2 defaults): iOS 14, Android 7.0 (API 24), Windows 10, macOS 10.15, current Ubuntu LTS | {{App Store / Google Play / desktop distribution}} | @bankole2000 | FR-001 to FR-033, except the admin-only FR-022 and FR-031 review screens (web only) |
 | api | apps/api | Server/API | Rust, axum, tokio (ADR-006); Neo4j (ADR-004); PostgreSQL with sqlx (ADR-007) | {{hosting}} | @bankole2000 | FR-001 to FR-033 |
 | api-contract | packages/api-contract | Shared package | OpenAPI spec generated from the api (e.g. utoipa), with a TypeScript client generated from it for web and app | Not deployed | @bankole2000 | — |
 | ui | packages/ui | Shared package | Vue 3 components shared by web and app, including the tree and graph views | Not deployed | @bankole2000 | — |
