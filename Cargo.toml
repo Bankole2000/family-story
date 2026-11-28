@@ -3,7 +3,7 @@
 # apps/app/src-tauri (TASK-007).
 [workspace]
 resolver = "2"
-members = []
+members = ["apps/api"]
 
 [workspace.package]
 edition = "2024"

@@ -110,12 +110,13 @@ This section is the single source of truth for project commands. Other documents
 - Build (desktop): {{command}}
 
 ### api
-- Run locally: {{command}}
-- Test: {{command}}
-- Lint: {{command}}
-- Typecheck: {{command or N/A}}
-- Build: {{command}}
-- Migrations: {{command or N/A}}
+- Run locally: `just api dev` (http://127.0.0.1:18084; needs `just db-up`)
+- Test: `just api test` (the integration tests need `just db-up`)
+- Lint: `just api lint`
+- Typecheck: `just api typecheck`
+- Build: `just api build`
+- Migrations: `just api migrate`
+- OpenAPI spec: `just api openapi` writes `packages/api-contract/openapi.json`; `just contracts` regenerates every contract, and `just contracts-check` fails when one is out of date
 
 Infrastructure (if `infra/` exists): plan {{command}} · validate/lint {{command}}. Applying is a release step; see `docs/DEPLOYMENT.md`.
 
