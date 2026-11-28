@@ -1,0 +1,47 @@
+# Local databases for development and CI only (docs/TECHNICAL.md, Local development).
+# Trust/no authentication on 127.0.0.1, so no password is stored in the repository.
+# Never use these settings for a deployed environment.
+# Personal extra services go in docker-compose.override.yml (gitignored); see
+# docker-compose.override.example.yml.
+name: family-story
+
+services:
+  postgres:
+    image: postgres:18
+    restart: "no"
+    environment:
+      POSTGRES_DB: family_story
+      POSTGRES_USER: postgres
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "127.0.0.1:15436:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d family_story"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  neo4j:
+    image: neo4j:5.26-community
+    restart: "no"
+    environment:
+      NEO4J_AUTH: none
+      # The browser (17478) tells clients to connect to Bolt on the published port.
+      NEO4J_server_bolt_advertised__address: 127.0.0.1:17691
+      NEO4J_server_memory_heap_max__size: 1G
+    ports:
+      - "127.0.0.1:17478:7474"
+      - "127.0.0.1:17691:7687"
+    volumes:
+      - neo4j-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "cypher-shell -a bolt://127.0.0.1:7687 'RETURN 1' >/dev/null 2>&1"]
+      interval: 3s
+      timeout: 10s
+      retries: 40
+
+volumes:
+  postgres-data:
+  neo4j-data:

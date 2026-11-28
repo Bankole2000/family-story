@@ -2,6 +2,7 @@
 
 # Personal local infrastructure (Docker Compose loads it on top of docker-compose.yml; TECHNICAL.md, Local development)
 docker-compose.override.yml
+!docker-compose.override.example.yml
 
 # Environment and secrets
 .env
@@ -37,7 +38,8 @@ node_modules/
 venv/
 Pods/
 
-# Build output
+# Build output (Rust and Tauri: target/)
+target/
 dist/
 build/
 out/
