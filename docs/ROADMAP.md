@@ -1,8 +1,7 @@
 # Development Roadmap
 
-Status: In review | Owner: @bankole2000 | Version: 0.5 | Last updated: 2026-11-28
+Status: Approved | Owner: @bankole2000 | Version: 0.6 | Last updated: 2026-11-28
 References: FEATURES.md, PRD.md, DESIGN.md, TECHNICAL.md, TESTING.md
-<!-- review:focus "Milestones" -->
 
 ## Milestones
 This table is the source of truth for milestone names; GitHub milestones must match exactly. `scripts/setup-github.sh` reads them from here.
@@ -50,4 +49,4 @@ Every project with a client and a server needs these in M0; drop the ones that d
 - Reconcile scope changes with FEATURES.md and the approved PRD before generating new tasks.
 
 ## Approval
-{{Human approver, revision, date}}
+Revision 0.6 approved as drafted by Bankole on 2026-11-28 (docs/reviews/2026-11-28-ROADMAP-2.md).

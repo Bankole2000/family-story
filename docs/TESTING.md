@@ -1,8 +1,7 @@
 # Testing and Acceptance
 
-Status: In review | Owner: @bankole2000 | Version: 0.5 | Last updated: 2026-11-28
+Status: Approved | Owner: @bankole2000 | Version: 0.6 | Last updated: 2026-11-28
 References: FEATURES.md, PRD.md, TECHNICAL.md
-<!-- review:focus TC-002, TC-005, TC-006, TC-008, TC-013, TC-015, TC-016 -->
 
 ## Strategy
 Test layers per app:
@@ -62,4 +61,4 @@ See the README [Commands](../README.md#commands) section. Record here only how a
 {{Per app: critical journeys, security checks, performance targets, supported browsers/devices/OS versions, known limitations, human sign-off}}
 
 ## Approval
-{{Human approver, revision, date}}
+Revision 0.6 approved by Bankole on 2026-11-28 (docs/reviews/2026-11-28-TESTING-2.md).
