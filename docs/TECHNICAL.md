@@ -1,21 +1,41 @@
 # Technical Specification
 
-Status: Draft | Owner: {{owner}} | Version: 0.1 | Last updated: {{YYYY-MM-DD}}
+Status: In review | Owner: @bankole2000 | Version: 0.2 | Last updated: 2026-11-28
 References: FEATURES.md, PRD.md, DESIGN.md
+<!-- review:focus "Architecture overview", "Components", ADR-001, ADR-003, ADR-004, ADR-005, ADR-006, ADR-007, ADR-008, "Relational data (proposed, ADR-007)" -->
 
 ## Architecture overview
-{{How the apps fit together: which clients call which services, data stores, external services. A component diagram helps.}}
+Two clients, one server, two databases (all proposed; see the ADRs below):
+
+```
+ web (Vue)          app (Tauri: Vue UI in a native shell; iOS, Android, Windows, macOS, Linux)
+     \                 /
+      \  HTTPS + JSON, typed client from packages/api-contract
+       v               v
+        api (Rust) ──────────► object storage (photos, videos)
+        /        \
+       v          v
+ graph database    PostgreSQL
+ (Neo4j or         (accounts and auth, roles and memberships, change requests,
+  Memgraph):        change history and audit, notifications, reports, type catalogue,
+  people, places,   settings, outbox)
+  events, media,
+  relationships
+```
+
+- The api is the only component that talks to the databases and object storage. Clients upload media through the api (or to short-lived upload URLs it issues) and never hold storage credentials.
+- Web and app share their UI components through `packages/ui` and their api types through `packages/api-contract`, so a screen is built once for both.
 
 ## Components
 One row per deployable app in `apps/`, per shared package in `packages/`, and for `infra/` if used. App names match folder names, `app:` labels and release tags. Kinds: web client, mobile client, desktop client, server/API, worker, shared package, infrastructure.
 
 | Component | Path | Kind | Stack and version | Deploys to | Owner | Requirements |
 |---|---|---|---|---|---|---|
-| {{web}} | apps/{{web}} | {{Web client}} | {{e.g. framework, language and version}} | {{hosting}} | {{owner}} | {{FR IDs}} |
-| {{api}} | apps/{{api}} | {{Server/API}} | {{stack}} | {{hosting}} | {{owner}} | {{FR IDs}} |
-| {{mobile}} | apps/{{mobile}} | {{Mobile client}} | {{stack; minimum OS versions}} | {{App Store / Google Play}} | {{owner}} | {{FR IDs}} |
-| {{api-contract}} | packages/{{api-contract}} | Shared package | {{types / OpenAPI / schema tooling}} | Not deployed | {{owner}} | — |
-| infra | infra/ | Infrastructure | {{IaC tool, see ADR-002}} | {{cloud accounts / environments}} | {{owner}} | — |
+| web | apps/web | Web client | Vue 3, TypeScript, Vite (ADR-005); graph and tree drawing library {{chosen in M0, e.g. Cytoscape.js, d3, Vue Flow}} | {{hosting}} | @bankole2000 | FR-001 to FR-033 |
+| app | apps/app | Mobile client, Desktop client | Tauri 2 (Rust shell) with the same Vue 3 and TypeScript front end (ADR-008); {{minimum OS versions}} | {{App Store / Google Play / desktop distribution}} | @bankole2000 | FR-001 to FR-033, except the admin-only FR-022 and FR-031 review screens (web only) |
+| api | apps/api | Server/API | Rust, axum, tokio (ADR-006); graph database (ADR-004); PostgreSQL with sqlx (ADR-007) | {{hosting}} | @bankole2000 | FR-001 to FR-033 |
+| api-contract | packages/api-contract | Shared package | OpenAPI spec generated from the api (e.g. utoipa), with a TypeScript client generated from it for web and app | Not deployed | @bankole2000 | — |
+| ui | packages/ui | Shared package | Vue 3 components shared by web and app, including the tree and graph views | Not deployed | @bankole2000 | — |
 
 ## Local development
 Defaults that avoid the usual clashes on a developer machine; change them only with a reason.
@@ -25,7 +45,7 @@ Defaults that avoid the usual clashes on a developer machine; change them only w
 - **CORS:** each server reads the allowed client origins from configuration (e.g. `API_CORS_ORIGINS`), with defaults for every local client: the web dev server and the desktop and mobile shells.
 
 ## Repository and workspace
-- Monorepo tooling: see ADR-001. {{e.g. pnpm workspaces + Turborepo; uv workspace; Gradle multi-project}}
+- Monorepo tooling: see ADR-001. pnpm workspaces for the TypeScript side (`apps/web`, the app's front end, `packages/ui`, `packages/api-contract`) and a Cargo workspace for the Rust side (`apps/api`, the app's `src-tauri`, shared crates); task runner {{Turborepo or just}}.
 - Dependency rules: apps may depend on packages; packages never depend on apps; apps never import from another app's folder.
 - {{Naming, code style, generated-code locations}}
 
@@ -41,7 +61,23 @@ Significant modules within each component.
 ## Domain and data model
 Start from the resources (R-) in FEATURES.md: each stored resource becomes an entity, "Belongs to" becomes a relationship, and derived resources become queries or views. The users (U-) and the actions each may take (the coverage matrix) become the roles and permissions.
 
-{{Entities, fields, relationships, constraints, indexes, migrations. Which component owns each data store.}}
+### Graph model (proposed, ADR-003)
+The api owns a graph database (ADR-004) for people, places, life events and media. Each FEATURES.md resource is a node; relationships between them are edges.
+
+- **Nodes:** `Tree` (R-01), `Person` (R-02, with `kind` human or pet, and the `account_id` of the member who claimed it, if any), `Place` (R-04), `Event` (R-05), `Media` (R-15), `LifeUpdate` (R-07). Accounts live in PostgreSQL (below). Each event node also has a label for its type (e.g. `:Schooling`, `:Employment`, `:Marriage`, `:Birth`), from a configurable list.
+- **Person to person:** typed edges for R-03: `PARENT_OF`, `PARTNER_OF`, `SIBLING_OF`, `FRIEND_OF`, `LOVER_OF`, `OWNS_PET`, each with optional `from` and `to` dates.
+- **Life events are nodes, not single edges:** `(Person)-[:PARTICIPATED_IN {role}]->(Event)-[:AT]->(Place)`. An edge such as `(Person)-[:SCHOOLED_AT]->(Place)` can connect only two nodes, and in Neo4j and Memgraph nothing can point at an edge. An event node can have many participants (a wedding: spouses, witnesses), media, sources and life updates linked to it.
+- **Shortcut edges (optional):** for frequent queries, the api may derive edges such as `(Person)-[:SCHOOLED_AT {from, to}]->(Place)` from the event nodes and keep them in step when events change. They are never edited directly.
+- **Media:** `(Media)-[:DEPICTS]->(Person)`, `(Media)-[:TAKEN_AT]->(Place)`, `(Media)-[:OF]->(Event)`. The file itself lives in object storage; the node holds its metadata and storage key. Limits are settings: `MEDIA_MAX_IMAGE_MB` (default 20), `MEDIA_MAX_VIDEO_MB` (default 500), `MEDIA_MAX_VIDEO_SECONDS` (default 600).
+- **Trees and access:** every Person, Event, Media and LifeUpdate belongs to one Tree (`IN_TREE`). Memberships, roles and tree links are in PostgreSQL: the api first works out which trees (and which parts of linked trees) the caller may view, then passes those tree IDs into every graph query as a parameter (FT-049). Places are shared between trees.
+- **Example (FT-037):** relatives who went to the same school:
+  `MATCH (t:Tree {id: $tree})<-[:IN_TREE]-(a:Person)-[:PARTICIPATED_IN]->(:Schooling)-[:AT]->(s:Place)<-[:AT]-(:Schooling)<-[:PARTICIPATED_IN]-(b:Person)-[:IN_TREE]->(t) WHERE a <> b RETURN s, collect(DISTINCT a) + collect(DISTINCT b) AS people`, then filtered to people related by a kinship path.
+
+### Relational data (proposed, ADR-007)
+PostgreSQL holds everything that isn't relationship data: accounts and sign-in (R-09), roles and tree memberships (R-08), tree links and what each side shares (R-16), change requests (R-06), change history and other audit entries (R-12), notifications (R-13), content reports (R-14), the type catalogue (R-17) and settings. Graph records refer to these by ID (e.g. `account_id`, `tree_id`), and the api checks every permission in PostgreSQL before it queries the graph.
+
+- **Writes to both stores:** the two databases can't share a transaction. Proposed: a change is saved in PostgreSQL together with an outbox row in one transaction; a worker in the api applies it to the graph and marks the row done, retrying on failure. Change history therefore never records a change the graph doesn't have, and the reverse.
+- **Logs:** audit and activity entries are kept in PostgreSQL (above). Application logs (requests, errors) are structured output collected by the hosting platform, not database rows (see Logging and observability).
 
 ## API and integrations
 | ID | Operation | Input/output | Auth and errors | Requirement |
@@ -55,9 +91,7 @@ Every server app has a contract package. List every consumer, including other se
 
 | Provider | Contract | Consumers | Consumer auth | Compatibility rule |
 |---|---|---|---|---|
-| {{api}} | packages/{{api-contract}} | {{e.g. web, admin, android, ios, desktop}} | {{user sessions/tokens}} | {{Installed-client window (below)}} |
-| {{ops-api}} | packages/{{ops-api-contract}} | {{e.g. ops}} | {{staff sessions/tokens}} | {{Deploy-together or rolling window}} |
-| {{api}} | packages/{{api-contract}} | {{e.g. ops-api (server-to-server)}} | {{service credentials, never a user's token}} | {{Rolling-deploy window}} |
+| api | packages/api-contract | web, app (mobile, desktop) | {{user sessions/tokens}} | Installed-client window (below) |
 
 ### API compatibility
 - Clients and servers use generated or shared types from the contract package; they don't hand-write request shapes.
@@ -82,6 +116,8 @@ Every server app has a contract package. List every consumer, including other se
 {{How errors are classified, surfaced to users (messages, codes) and to developers; retry and fallback rules; offline behavior for mobile and desktop; what must never be shown to users}}
 
 ## Logging and observability
+Proposed (ADR-007): audit and activity entries in PostgreSQL; application logs as structured output from the api, collected by the hosting platform.
+
 {{What each component logs and at which level, structured format, request/correlation IDs passed from client to server and between services, crash reporting for mobile and desktop, what must never be logged (secrets, personal data), metrics and tracing. Alerting and dashboards are in DEPLOYMENT.md.}}
 
 ## Security and privacy
@@ -93,9 +129,14 @@ Every server app has a contract package. List every consumer, including other se
 ## Technical decisions
 | ID | Decision | Rationale | Status |
 |---|---|---|---|
-| ADR-001 | Monorepo tooling: {{workspace tool and task runner}} | {{Alternatives and tradeoffs; mobile toolchain compatibility}} | Proposed |
+| ADR-001 | Monorepo tooling: pnpm workspaces plus a Cargo workspace, with {{Turborepo or just}} as the task runner | The stack is TypeScript (web, app front end, shared packages) and Rust (api, Tauri shell), so each side uses its native workspace tool. Tauri's mobile builds generate Android (Gradle) and iOS (Xcode) projects inside the app, which the Cargo and pnpm tools leave alone | Proposed |
 | ADR-002 | Infrastructure-as-code tool: {{tool, or "none: managed hosting configured by hand"}} | {{Alternatives and tradeoffs; state storage}} | Proposed |
-| ADR-003 | {{Decision}} | {{Alternatives and tradeoffs}} | Proposed |
+| ADR-003 | Graph model: people, places, life events and media are nodes; a life event is a node linked to its participants and place, not a single edge | Events with several people, media and sources need a node to attach to (nothing can point at an edge). Alternative: events as edges (`SCHOOLED_AT`), simpler but limited to two nodes; shortcut edges can be derived from event nodes where queries need them | Proposed |
+| ADR-004 | Graph database: Neo4j or Memgraph, chosen after a short spike in M0 that loads a sample family and runs the FT-037 and FT-038 queries on both | Both speak the Bolt protocol and Cypher, so the api can use one Rust driver (e.g. neo4rs) and keep to the shared Cypher subset. Neo4j: stored on disk, mature, large ecosystem (APOC, Graph Data Science), managed hosting (AuraDB); Community Edition is GPLv3 and single-instance. Memgraph: in memory, so very fast traversals but the whole graph must fit in RAM (durability through snapshots and a write-ahead log); MAGE algorithm library; source-available licence. Media metadata and life updates grow with users, which favours Neo4j on RAM cost | Proposed |
+| ADR-005 | Web framework: Vue 3 with TypeScript and Vite | The owner leans to Vue. The libraries that matter for drawing trees and graphs (Cytoscape.js, d3, Sigma.js, family-chart) don't depend on a framework, and Vue Flow covers what React Flow does, so Vue loses little on display tooling. React's larger ecosystem is the alternative. The app's front end uses the same choice, so screens are shared | Proposed |
+| ADR-006 | API: Rust with axum and tokio; OpenAPI generated from the code into packages/api-contract | Owner's choice of Rust; axum is the most widely used Rust web framework and works with the async database drivers (sqlx for PostgreSQL, a Bolt driver for the graph). Generating the spec from the code keeps the contract and the server in step | Proposed |
+| ADR-007 | Two databases: a graph database for relationship data (ADR-004) and PostgreSQL for accounts, authorization, audit and other records | Each kind of data goes where it fits: traversals in the graph; transactions, constraints and relational queries for authorization and audit in PostgreSQL. Costs: two databases to run and back up, and writes to both coordinated through an outbox. Alternative: everything in the graph database, simpler to run but weaker for authorization and audit | Proposed |
+| ADR-008 | App: Tauri 2 for iOS, Android, Windows, macOS and Linux, with the shared Vue front end | One code base for five platforms, reusing the web UI, with a Rust shell that matches the api's language. Tauri's mobile support is newer than its desktop support: check camera and photo-library access, background media upload and push notifications in M0. Alternatives: Capacitor (web UI, more mature mobile plugins) or separate native apps | Proposed |
 
 ## Open decisions and approval
 {{Human approver, revision, unresolved risks}}

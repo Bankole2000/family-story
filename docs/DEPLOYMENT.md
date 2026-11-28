@@ -1,6 +1,6 @@
 # Deployment and Operations
 
-Status: Draft | Owner: {{owner}} | Version: 0.1 | Last updated: {{YYYY-MM-DD}}
+Status: Draft | Owner: @bankole2000 | Version: 0.1 | Last updated: 2026-11-28
 References: TECHNICAL.md, TESTING.md
 
 ## Environments and infrastructure
@@ -18,10 +18,9 @@ Infrastructure is defined in `infra/` (see TECHNICAL.md, Infrastructure). Change
 ### Where each app runs
 | App | Staging | Production | Release trigger |
 |---|---|---|---|
-| {{web}} | {{host/URL}} | {{host/URL}} | {{e.g. tag web-v* → release workflow → environment approval}} |
-| {{api}} | {{host/URL}} | {{host/URL}} | {{trigger}} |
-| {{mobile}} | {{TestFlight / internal testing track}} | {{App Store / Google Play}} | {{tag → signed build → manual store submission}} |
-| {{desktop}} | {{internal update channel}} | {{download site / Microsoft Store / Mac App Store}} | {{tag → signed build → publish to update channel}} |
+| web | {{host/URL}} | {{host/URL}} | {{e.g. tag web-v* → release workflow → environment approval}} |
+| app | {{TestFlight / internal testing track; internal desktop update channel}} | {{App Store / Google Play; download site / Microsoft Store / Mac App Store}} | {{tag app-v* → signed mobile and desktop builds → manual store submission and publish to update channel}} |
+| api | {{host/URL}} | {{host/URL}} | {{trigger}} |
 
 ## Configuration
 {{Required variable names per app (see apps/<app>/.env.example), secret store, access controls; never actual secrets. Client apps receive only public values at build time.}}
@@ -80,4 +79,4 @@ Remove this section if there is no desktop app.
 {{Contact, severity, containment, recovery, communication and follow-up}}
 
 ## Approval
-{{Authorized release owner per app; no autonomous production deployment, infrastructure apply, store submission or desktop publish}}
+Release owner for every app (web, app, api): @bankole2000. No autonomous production deployment, infrastructure apply, store submission or desktop publish.

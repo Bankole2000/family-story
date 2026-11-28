@@ -44,9 +44,8 @@ jobs:
       pull-requests: read
     outputs:
       web: ${{ steps.filter.outputs.web }}
+      app: ${{ steps.filter.outputs.app }}
       api: ${{ steps.filter.outputs.api }}
-      mobile: ${{ steps.filter.outputs.mobile }}
-      infra: ${{ steps.filter.outputs.infra }}
     steps:
       - uses: actions/checkout@v7
       - id: filter
@@ -65,14 +64,12 @@ jobs:
             web:
               - *shared
               - 'apps/web/**'
+            app:
+              - *shared
+              - 'apps/app/**'
             api:
               - *shared
               - 'apps/api/**'
-            mobile:
-              - *shared
-              - 'apps/mobile/**'
-            infra:
-              - 'infra/**'
 
   repo:
     runs-on: ubuntu-latest
@@ -109,6 +106,19 @@ jobs:
           echo "Replace with the web app's install, lint, test and build commands."
           exit 1
 
+  app:
+    needs: changes
+    if: needs.changes.outputs.app == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest   # Keep on Linux; signed iOS/macOS/Windows builds run in release.yml
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      # Lint, typecheck and unit tests only, for the mobile and desktop targets.
+      - name: Fail until configured
+        run: |
+          echo "Replace with the app's install, lint, typecheck and test commands."
+          exit 1
+
   api:
     needs: changes
     if: needs.changes.outputs.api == 'true' || github.event_name == 'workflow_dispatch'
@@ -138,37 +148,9 @@ jobs:
           echo "Replace with the API's install, lint, test and build commands."
           exit 1
 
-  mobile:
-    needs: changes
-    if: needs.changes.outputs.mobile == 'true' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest   # Keep on Linux; signed iOS/macOS builds run in release.yml
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      # Lint, typecheck and unit tests only. Desktop apps follow the same pattern.
-      - name: Fail until configured
-        run: |
-          echo "Replace with the mobile app's install, lint and test commands."
-          exit 1
-
-  infra:
-    needs: changes
-    if: needs.changes.outputs.infra == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      # Format check, validate and lint the infrastructure code. A plan needs
-      # read-only cloud credentials: use short-lived OIDC credentials limited to
-      # reading state, never long-lived keys, and never run apply here.
-      - name: Fail until configured
-        run: |
-          echo "Replace with the infrastructure validate and plan commands."
-          exit 1
-
   ci-ok:
     if: always()
-    needs: [changes, repo, web, api, mobile, infra]
+    needs: [changes, repo, web, app, api]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

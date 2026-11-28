@@ -80,12 +80,12 @@ jobs:
           echo "Build the server artifact, run backward-compatible migrations, deploy, smoke test."
           exit 1
 
-  # ── Mobile: one job per platform ─────────────────────────────
-  mobile-android:
+  # ── app (mobile): one job per platform ───────────────────────
+  app-android:
     needs: resolve
-    if: needs.resolve.outputs.app == 'mobile'
+    if: needs.resolve.outputs.app == 'app'
     runs-on: ubuntu-latest
-    environment: release-mobile
+    environment: release-app
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
@@ -94,11 +94,11 @@ jobs:
           echo "Build a signed Android bundle (keystore from environment secrets) and upload it to the internal testing track."
           exit 1
 
-  mobile-ios:
+  app-ios:
     needs: resolve
-    if: needs.resolve.outputs.app == 'mobile'
+    if: needs.resolve.outputs.app == 'app'
     runs-on: macos-latest   # required for iOS; higher cost
-    environment: release-mobile
+    environment: release-app
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -107,16 +107,16 @@ jobs:
           echo "Build and sign the iOS app (certificates from environment secrets) and upload it to TestFlight."
           exit 1
 
-  # ── Desktop: one build per operating system ──────────────────
-  desktop:
+  # ── app (desktop): one build per operating system ────────────
+  app-desktop:
     needs: resolve
-    if: needs.resolve.outputs.app == 'desktop'
+    if: needs.resolve.outputs.app == 'app'
     strategy:
       fail-fast: true
       matrix:
         os: [windows-latest, macos-latest, ubuntu-latest]   # drop the platforms you don't ship
     runs-on: ${{ matrix.os }}
-    environment: release-desktop
+    environment: release-app
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
