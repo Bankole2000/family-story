@@ -1,6 +1,6 @@
 # Testing and Acceptance
 
-Status: In review | Owner: @bankole2000 | Version: 0.4 | Last updated: 2026-11-28
+Status: In review | Owner: @bankole2000 | Version: 0.5 | Last updated: 2026-11-28
 References: FEATURES.md, PRD.md, TECHNICAL.md
 <!-- review:focus TC-002, TC-005, TC-006, TC-008, TC-013, TC-015, TC-016 -->
 
@@ -43,6 +43,7 @@ Test data: isolated per environment; synthetic only.
 | TC-020 | FR-026 | FT-062, FT-063, FT-064, FT-065, FT-066 | web, api | Owners of two trees link them through a marriage, each limiting what the other sees; then one side removes the link | Each tree's members see the other's people within the limits, and a shared-school insight includes linked relatives; after removal neither sees the other's people |
 | TC-021 | FR-032 | FT-079 | api | Invite a person by email, tag a member in a photo, and send a member a connection request after they turned off connection emails | The invitation and tag emails arrive with working links; no connection email is sent |
 | TC-022 | FR-034 | FT-081 | web, app, api | A member creates a public fictional tree with characters who have no death date; a visitor searches for and opens it | The tree and its characters show the "Fictional" label in search and on the tree; the characters show in full, not as "Living person" |
+| TC-023 | FR-035 | FT-082 | web, app, api | A contributor submits one change request that adds a person, edits a field of another and removes a third person's field; the owner approves the first two items and declines the third with a note | The added person and the edited field are applied; the removed field is still there; the contributor sees the declined item with the owner's note |
 
 A feature's outcome (FEATURES.md) is the starting point for its expected result. Each journey (J-) gets at least one end-to-end test that walks its features in order. Cover failure cases, validation, authorization and critical user journeys. Use synthetic data; never production secrets or personal data. A journey that crosses apps is tested end to end at least once.
 

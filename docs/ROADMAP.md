@@ -1,6 +1,6 @@
 # Development Roadmap
 
-Status: In review | Owner: @bankole2000 | Version: 0.4 | Last updated: 2026-11-28
+Status: In review | Owner: @bankole2000 | Version: 0.5 | Last updated: 2026-11-28
 References: FEATURES.md, PRD.md, DESIGN.md, TECHNICAL.md, TESTING.md
 <!-- review:focus "Milestones" -->
 
@@ -15,7 +15,7 @@ Managing milestones: a milestone is the set of journeys in its Journeys column. 
 |---|---|---|---|
 | M0 - Foundation | Runnable skeleton of every app | — | The M0 checklist below is done; TC-000 passes on a fresh clone |
 | M1 - Families can build their tree | A member can build a tree of family, friends and pets, and record life events at places as life stories | J-01, J-02 | Features of these journeys pass their acceptance tests (TC-001 to TC-003, TC-013, TC-022) on web and app |
-| M2 - Families can build trees together | Members join and contribute to trees, owners control access and approvals, and visitors explore public trees | J-03, J-04, J-07 | Features of these journeys pass their acceptance tests (TC-004 to TC-008, TC-014, TC-021) on web and app |
+| M2 - Families can build trees together | Members join and contribute to trees, owners control access and approvals, and visitors explore public trees | J-03, J-04, J-07 | Features of these journeys pass their acceptance tests (TC-004 to TC-008, TC-014, TC-021, TC-023) on web and app |
 | M3 - Families can share their story | Members post life updates and keep tagged photos and videos | J-06, J-09 | Features of these journeys pass their acceptance tests (TC-009, TC-010, TC-017, TC-019) on web and app |
 | M4 - Families can discover connections | Members find how relatives are connected and control their own data; admins moderate public content and the type catalogue | J-05, J-08, J-11, J-12 | Features of these journeys pass their acceptance tests (TC-011, TC-012, TC-015, TC-016, TC-018) on web and app |
 | M5 - Hardening and launch | Reliable, deployed product | — | Acceptance and security checks pass; release checklist approved |

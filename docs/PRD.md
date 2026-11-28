@@ -1,8 +1,7 @@
 # Product Requirements Document
 
-Status: In review | Owner: @bankole2000 | Version: 0.5 | Last updated: 2026-11-28
+Status: Approved | Owner: @bankole2000 | Version: 0.7 | Last updated: 2026-11-28
 References: FEATURES.md (users U-, resources R-, surfaces S-, journeys J-, features FT-)
-<!-- review:focus "Vision and problem", "Users", FR-009, FR-011, FR-021, FR-025, FR-027, FR-029, "Out of scope / stretch", "Business rules and glossary", "Constraints and risks", "Open decisions" -->
 
 FEATURES.md feeds this document. When features are approved or changed there, the requirements below are updated to match, and each requirement lists the features it covers.
 
@@ -67,6 +66,7 @@ The Features column lists the FEATURES.md features (FT-) each requirement covers
 | FR-032 | FT-079 | People get email notifications for invitations, connection requests, tree link requests and media tags, and choose which emails they get. | The email links to the request or media; unsubscribed kinds send no email. | Should |
 | FR-033 | FT-080 | Members choose who sees each life update. | Only the chosen audience (public, all of a tree, chosen trees, minus chosen people) sees the update. | Must |
 | FR-034 | FT-081 | Members can create trees of fictional characters, labelled as fictional; living-person rules don't apply to them, and they can be linked to fictional or real trees. | A fictional tree and its people carry a "Fictional" label everywhere, including search; its characters show in full on public trees. | Should |
+| FR-035 | FT-082 | Owners can approve or decline each item of a change request (a created record, an updated field, a removed field or record) on its own, with an optional note per item, or the whole request at once. | Only the approved items are applied; the contributor sees which items were declined and each note. | Should |
 
 ## Out of scope / stretch
 - Comments and reactions on life updates: intentionally left out for now (FEATURES.md, Gaps).
@@ -82,7 +82,7 @@ Resources (R-) in FEATURES.md are the main glossary terms; define them here once
 - BR-003: A relationship claimed with another member needs that member's confirmation; until then only the proposer sees it, marked "Pending". Which types need confirmation is a setting, by default all non-family types (FT-059, FT-060).
 - BR-004: Contributors' changes need owner approval when the tree requires it (on by default). The number of approvals is set per tree, from 0 up to the number of owners, default 1, and finer rules can apply per kind of change and per contributor. Owners' own changes never need approval (FT-026, FT-067, FT-068).
 - BR-005: A tree always has at least one owner: the last owner must appoint another before leaving or being removed (FT-069).
-- BR-006: Fictional trees are labelled as fictional everywhere; living-person rules don't apply to them; they can be linked to fictional and real trees (FT-081).
+- BR-006: Fictional trees are labelled as fictional everywhere; living-person rules don't apply to them; they can be linked to fictional and real trees (FT-081). Fictional people appear in insights about a real family only as far as their creator can access that family, within what the real family's tree settings grant.
 - BR-007: Two trees are linked only when both sides confirm, and each side chooses what the other sees (FT-062, FT-063).
 - BR-008: When a member deletes their account, they choose which records about themselves to delete with it; person records they keep show as "Deleted user" (FT-070, FT-071).
 - BR-009: A person tagged in media can remove the tag or hide the media (FT-073).
@@ -116,7 +116,6 @@ Resources (R-) in FEATURES.md are the main glossary terms; define them here once
 ## Open decisions
 - Monetization model, including storage limits for media (FEATURES.md, Gaps). Owner: @bankole2000. Needed before launch (M5).
 - Who counts as a living person, who decides removal requests and how the requester's identity is checked; privacy and legal review (e.g. GDPR). Owner: @bankole2000. Needed before public trees ship (M2).
-- Whether fictional people are left out of insights about real families (FEATURES.md, Gaps). Owner: @bankole2000. Needed before connection insights ship (M4).
 
 ## Approval
-{{Human approver, date, approved revision}}
+Revision 0.7 approved by Bankole on 2026-11-28 (docs/reviews/2026-11-28-PRD.md).

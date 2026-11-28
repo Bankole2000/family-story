@@ -1,7 +1,7 @@
 # Rename to dependabot.yml once your apps and package managers exist.
 # Keep the ecosystems you use and delete the rest. Apps: web, app (mobile, desktop), api.
-# Which of npm, pip, gradle and swift stay depends on the stacks chosen in
-# docs/TECHNICAL.md (Components, ADR-001); no infra/, so no Terraform entry.
+# Stacks from docs/TECHNICAL.md (ADR-001): a pnpm workspace (npm ecosystem) and a
+# Cargo workspace; no infra/, so no Terraform entry.
 #
 # Workspaces with ONE root lockfile (pnpm/npm/yarn workspaces): use directory "/".
 # Apps with their OWN lockfiles: list them with "directories" (wildcards allowed).
@@ -21,9 +21,9 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
 
-  # Python apps, each with its own requirements/lockfile
-  - package-ecosystem: pip
-    directories: ["/apps/*"]
+  # Rust: Cargo workspace (api, the app's src-tauri) with a single root Cargo.lock
+  - package-ecosystem: cargo
+    directory: /
     schedule:
       interval: weekly
     groups:
