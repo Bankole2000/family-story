@@ -1,0 +1,29 @@
+# ui recipes: `just ui <recipe>` from the repository root (README.md, Commands).
+# Recipes run in this folder.
+
+set shell := ["bash", "-euo", "pipefail", "-c"]
+set windows-shell := ["bash", "-euo", "pipefail", "-c"]
+
+# Install the workspace's dependencies.
+install:
+    pnpm install
+
+# Component tests (Vitest, jsdom).
+test:
+    pnpm test
+
+# ESLint and Prettier.
+lint:
+    pnpm lint
+
+# vue-tsc over the components, tests and config.
+typecheck:
+    pnpm typecheck
+
+# Library build into dist/, with type declarations: checks the package builds on its own.
+build:
+    pnpm build
+
+# Rewrite files with Prettier.
+format:
+    pnpm format
