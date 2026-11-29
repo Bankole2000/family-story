@@ -42,9 +42,10 @@ typecheck:
 build:
     pnpm build:web
 
+# Extra arguments go to `tauri build`, e.g. `just app build-desktop --no-bundle` (CI).
 # Unsigned installers for this OS, in target/release/bundle/ (signing is a release step).
-build-desktop:
-    pnpm tauri build
+build-desktop *args:
+    pnpm tauri build {{args}}
 
 # Debug APK, unsigned for release, in src-tauri/gen/android/app/build/outputs/apk/.
 # `targets` limits the ABIs, e.g. `just app build-android x86_64` for the emulator only.

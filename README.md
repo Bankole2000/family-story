@@ -46,7 +46,7 @@ App, package and infra folders are created by M0 tasks, not shipped empty. The w
 - **Configuration:** anything in a web, mobile or desktop app's configuration ships to users and is public. Only server-side apps may hold secrets.
 - **Scripts:** run scripts as `bash scripts/<name>.sh`. This works on Windows (Git Bash), macOS and Linux without needing the executable bit, which Git on Windows does not set.
 - **Single sources of truth:** what the product does lives in `docs/FEATURES.md`; commands in [Commands](#commands) below; milestones in `docs/ROADMAP.md`; task status in the GitHub Project (or its labels).
-- **Checks:** `bash scripts/check-placeholders.sh` and `node scripts/check-features.mjs` (FEATURES.md references, PRD links and its generated parts; `--write` regenerates them) run in CI.
+- **Checks:** `bash scripts/check-placeholders.sh --warn-dir docs` and `node scripts/check-features.mjs` (FEATURES.md references, PRD links and its generated parts; `--write` regenerates them) run in CI. Placeholders in `docs/` are filled milestone by milestone, so CI lists them as warnings; anywhere else they fail.
 
 ## Reviewing documents
 Documents drafted or changed by an agent are reviewed by a human with `tools/doc-reviewer.html`:
@@ -66,11 +66,16 @@ Documents drafted or changed by an agent are reviewed by a human with `tools/doc
   - Docker with Compose v2, for PostgreSQL and Neo4j.
   - Bash: Git Bash on Windows. `just` recipes and the scripts run in it.
   - For the app (from TASK-007): [Tauri's prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS, plus Android Studio for Android (set `ANDROID_HOME`, `NDK_HOME` and `JAVA_HOME` to a JDK 17 or later, e.g. Android Studio's `jbr`, and run `rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android`), and Xcode (macOS only) for iOS.
-- Set up:
+- Set up, from a fresh clone (this is TC-000 in docs/TESTING.md):
   1. `just install` installs the TypeScript workspace's dependencies (`pnpm install`).
   2. `just db-up` starts PostgreSQL (`127.0.0.1:15436`, database `family_story`, user `postgres`, no password) and Neo4j (Bolt `127.0.0.1:17691`, browser http://127.0.0.1:17478, no authentication), and waits until both are healthy. `just db-down` stops them; `just db-reset` deletes their data and starts them clean.
-  3. Run `just` to list every recipe.
-- Configure: for each app, copy `apps/<app>/.env.example` to `apps/<app>/.env` and supply local values. The root `.env.example` covers repository-wide tooling only.
+  3. `just api migrate` applies the database migrations.
+  4. `just check` runs every app's tests, lint, typecheck and build. The first run compiles the Rust workspace and takes several minutes.
+  5. Start the api with `just api dev` (http://127.0.0.1:18084/health answers with `"status":"ok"`), and leave it running.
+  6. In a second terminal, `just web dev` and open http://127.0.0.1:15177: it shows "API status: Working" with `neo4j: ok` and `postgres: ok`.
+  7. In a third terminal, `just app dev` opens the desktop app, which shows the same status. Stop the api and reload either client: it shows "Unreachable".
+  8. Run `just` to list every recipe.
+- Configure: every app runs locally with no configuration; each `apps/<app>/.env.example` lists its settings and their local defaults. To change one, copy that file to `apps/<app>/.env` and edit it. The root `.env.example` covers repository-wide tooling only.
 - Local services: `docker-compose.yml` holds the databases. Put your own extra services in `docker-compose.override.yml` (gitignored; Compose loads it automatically), starting from `docker-compose.override.example.yml`. Defaults for ports, hosts and CORS are in `docs/TECHNICAL.md`, Local development.
 
 ## Commands
@@ -85,12 +90,11 @@ This section is the single source of truth for project commands. Other documents
 - GitHub setup: `bash scripts/setup-github.sh --all --repo Bankole2000/family-story --apps web,app,api --approvals 0 --project 9 --dry-run` (without `--dry-run` it changes GitHub: owner only)
 
 ### All apps (repo root)
-- Install: {{command}}
-- Test: {{command}}
-- E2E: {{command or N/A}}
-- Lint: {{command}}
-- Typecheck: {{command or N/A}}
-- Build: {{command}}
+- Install: `just install`
+- Test, lint, typecheck and build: `just check` runs `test`, `lint`, `typecheck` and `build` for every app and package that exists (api, api-contract, ui, web, app), then the features check. The api's integration tests need `just db-up`
+- E2E: `just web e2e` (the app has none; see its block)
+- Contracts: `just contracts-check` (the api's spec and the TypeScript client are up to date) and `just api collection-check` (the Bruno collection covers the spec)
+- CI: `.github/workflows/ci.yml` runs the same recipes per app on every PR and reports one required check, `ci-ok`
 
 ### web
 - Run locally: `just web dev` (http://127.0.0.1:15177; start the api with `just api dev` for live data)
@@ -134,7 +138,7 @@ This section is the single source of truth for project commands. Other documents
 - Bruno collection (`apps/api/bruno`): open the folder in Bruno with the `local` environment, or run it with `just api collection-run` while `just api dev` is running; `just api collection-check` fails when an operation in the spec has no request
 - OpenAPI spec: `just api openapi` writes `packages/api-contract/openapi.json`; `just contracts` regenerates every contract, and `just contracts-check` fails when one is out of date
 
-Infrastructure (if `infra/` exists): plan {{command}} · validate/lint {{command}}. Applying is a release step; see `docs/DEPLOYMENT.md`.
+Infrastructure: N/A until `infra/` exists (ADR-002 is still Proposed). Applying infrastructure is a release step; see `docs/DEPLOYMENT.md`.
 
 ## Documentation
 - [Features](docs/FEATURES.md)
