@@ -1,7 +1,8 @@
 # Technical Specification
 
-Status: Approved | Owner: @bankole2000 | Version: 0.3 | Last updated: 2026-11-28
+Status: Approved | Owner: @bankole2000 | Version: 0.3 | Last updated: 2026-11-29
 References: FEATURES.md, PRD.md, DESIGN.md
+<!-- review:focus ADR-008, "Mobile capabilities" -->
 
 ## Architecture overview
 Two clients, one server, two databases (all proposed; see the ADRs below):
@@ -135,7 +136,23 @@ Proposed (ADR-007): audit and activity entries in PostgreSQL; application logs a
 | ADR-005 | Web framework: Vue 3 with TypeScript and Vite | Chosen by the owner. The libraries that matter for drawing trees and graphs (Cytoscape.js, d3, Sigma.js, family-chart) don't depend on a framework, and Vue Flow covers what React Flow does, so Vue loses little on display tooling. React's larger ecosystem is the alternative. The app's front end uses the same choice, so screens are shared | Accepted |
 | ADR-006 | API: Rust with axum and tokio; OpenAPI generated from the code into packages/api-contract | Owner's choice of Rust; axum is the most widely used Rust web framework and works with the async database drivers (sqlx for PostgreSQL, a Bolt driver for the graph). Generating the spec from the code keeps the contract and the server in step | Accepted |
 | ADR-007 | Two databases: a graph database for relationship data (ADR-004) and PostgreSQL for accounts, authorization, audit and other records | Each kind of data goes where it fits: traversals in the graph; transactions, constraints and relational queries for authorization and audit in PostgreSQL. Costs: two databases to run and back up, and writes to both coordinated through an outbox. Alternative: everything in the graph database, simpler to run but weaker for authorization and audit | Accepted |
-| ADR-008 | App: Tauri 2 for iOS, Android, Windows, macOS and Linux, with the shared Vue front end | One code base for five platforms, reusing the web UI, with a Rust shell that matches the api's language. Tauri's mobile support is newer than its desktop support: check camera and photo-library access, background media upload and push notifications in M0. Alternatives: Capacitor (web UI, more mature mobile plugins) or separate native apps | Accepted |
+| ADR-008 | App: Tauri 2 for iOS, Android, Windows, macOS and Linux, with the shared Vue front end | One code base for five platforms, reusing the web UI, with a Rust shell that matches the api's language. Tauri's mobile support is newer than its desktop support: check camera and photo-library access, background media upload and push notifications in M0 (findings: Mobile capabilities, below). Alternatives: Capacitor (web UI, more mature mobile plugins) or separate native apps | Accepted |
+
+### Mobile capabilities (ADR-008, TASK-009)
+M0 check, 2026-11-29, against Tauri 2.12 (wry 0.57.4).
+
+- **How it was checked:** by reading each plugin's documentation and its Android (Kotlin) and iOS (Swift) source. It was not run on an emulator or a device: the owner chose to skip the emulator to save compute. Each row says what is still to be confirmed on a device.
+- **Effort** below is one developer's working days, for both platforms.
+
+| Capability | Result | How (plugin, version) | Limits | Fallback and effort | Still to confirm on a device |
+|---|---|---|---|---|---|
+| Take a photo or video | Works with limits (from source) | No plugin: the WebView's `<input type="file" accept="image/*" capture>` (or `video/*`). On Android, wry's file chooser opens the system camera (`ACTION_IMAGE_CAPTURE`, `ACTION_VIDEO_CAPTURE`) and asks for the camera permission if the manifest declares it. On iOS, WKWebView offers the camera for `capture` itself | Uses the system camera app, with no in-app viewfinder or control over resolution or length. Android falls back to the file picker if no camera app is installed | A custom camera plugin (Kotlin CameraX, Swift AVFoundation) if M3 needs an in-app camera: about 3–5 days | Capture a photo and a video on Android and iOS, and check the file reaches the page |
+| Pick from the photo library | Works with limits (from source) | `tauri-plugin-dialog` 2.8.4, `open({ pickerMode: 'media', multiple: true })` | Android uses `ACTION_GET_CONTENT` (the system picker, not Android's newer photo picker) and returns `content://` URIs. iOS uses `PHPicker` and copies each item into the app's sandbox, so large videos take time and space before the page gets a `file://` path | None needed. Android's photo picker (`PickVisualMedia`) through a small custom plugin, if wanted: about 1 day | Pick several photos and a large video on each platform |
+| Upload a large file in the background | Doesn't work in the background (from source) | `tauri-plugin-upload` 2.5.0 streams the file over HTTP from Rust (reqwest), with progress | The upload runs only while the app's process is alive: Android stops it when it kills the app, and iOS suspends it seconds after the app leaves the screen. It takes a file path, so Android's `content://` URIs from the picker must be copied to a file first. No resume after a failure | A custom plugin: Android WorkManager (a foreground service with a notification for long uploads) and iOS background `URLSession`, ideally with resumable (chunked) uploads in the api. About 5–8 days | Owner check on a real device: start a large upload, leave the app, and see whether it finishes |
+| Receive a push notification | Pending: no push provider chosen | Candidate: community plugin `tauri-plugin-notifications` 0.5 (MIT), with FCM on Android and APNs on iOS behind an opt-in push feature. The official `tauri-plugin-notification` 2.8.1 shows local notifications only | {{Push provider and its limits: FCM and APNs directly, or a service on top of them; owner decision}}. The approved requirements ask only for in-app (FR-013) and email (FR-032) notifications, so push needs a feature in FEATURES.md first | A custom plugin around the provider's Android and iOS SDKs: about 5 days. Setting up the candidate plugin once a provider is chosen: about 1–2 days, plus a Firebase project and an Apple push key (owner) | {{Run once the provider is chosen: device token registration and receiving a push on a real Android device and iPhone}} |
+
+- **iOS:** {{Not checked on iOS yet. It needs a Mac to run `tauri ios init` and the simulator, or an iPhone for push and background upload; the iOS rows above come from the plugins' Swift source only}}.
+- **Overall:** nothing found so far needs Capacitor. Background upload needs custom native code in either framework, and push waits for the provider choice. The owner decides whether ADR-008 stands.
 
 ## Open decisions and approval
 Revision 0.3 approved by Bankole on 2026-11-28 (docs/reviews/2026-11-28-TECHNICAL.md). Unresolved: ADR-002 (infrastructure-as-code tool), hosting, and the remaining placeholders.
