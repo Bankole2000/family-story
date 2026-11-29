@@ -1,0 +1,41 @@
+# web recipes: `just web <recipe>` from the repository root (README.md, Commands).
+# Recipes run in this folder.
+
+set shell := ["bash", "-euo", "pipefail", "-c"]
+set windows-shell := ["bash", "-euo", "pipefail", "-c"]
+
+# Install the workspace's dependencies.
+install:
+    pnpm install
+
+# Dev server on http://127.0.0.1:15177 (start the api with `just api dev`).
+dev:
+    pnpm dev
+
+# Unit and component tests (Vitest, jsdom).
+test:
+    pnpm test
+
+# E2E tests of the built site, headless, against a mocked api (Playwright).
+e2e:
+    pnpm e2e
+
+# Download the browser the E2E tests use (once per machine).
+e2e-install:
+    pnpm e2e:install
+
+# ESLint and Prettier.
+lint:
+    pnpm lint
+
+# vue-tsc over the app, tests and config.
+typecheck:
+    pnpm typecheck
+
+# Production build into dist/.
+build:
+    pnpm build
+
+# Rewrite files with Prettier.
+format:
+    pnpm format
