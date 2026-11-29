@@ -15,7 +15,7 @@
         "tags": [
           "health"
         ],
-        "summary": "Reports whether the api and its databases are working.",
+        "summary": "Reports whether the api and its databases are working (hand-edited: CI must fail).",
         "operationId": "health",
         "responses": {
           "200": {
