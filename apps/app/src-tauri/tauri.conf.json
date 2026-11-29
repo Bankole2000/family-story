@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Family Story",
   "version": "0.1.0",
-  "identifier": "io.github.bankole2000.familystory",
+  "identifier": "com.technukelabs.genestory",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://127.0.0.1:11424",

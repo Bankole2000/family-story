@@ -1,4 +1,4 @@
-package io.github.bankole2000.familystory
+package com.technukelabs.genestory
 
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
