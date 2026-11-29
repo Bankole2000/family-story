@@ -65,7 +65,7 @@ Documents drafted or changed by an agent are reviewed by a human with `tools/doc
   - [just](https://just.systems), the task runner (e.g. `winget install Casey.Just`, `brew install just` or `cargo install just`).
   - Docker with Compose v2, for PostgreSQL and Neo4j.
   - Bash: Git Bash on Windows. `just` recipes and the scripts run in it.
-  - For the app (from TASK-007): [Tauri's prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS, plus Android Studio for Android, and Xcode (macOS only) for iOS.
+  - For the app (from TASK-007): [Tauri's prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS, plus Android Studio for Android (set `ANDROID_HOME`, `NDK_HOME` and `JAVA_HOME` to a JDK 17 or later, e.g. Android Studio's `jbr`, and run `rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android`), and Xcode (macOS only) for iOS.
 - Set up:
   1. `just install` installs the TypeScript workspace's dependencies (`pnpm install`).
   2. `just db-up` starts PostgreSQL (`127.0.0.1:15436`, database `family_story`, user `postgres`, no password) and Neo4j (Bolt `127.0.0.1:17691`, browser http://127.0.0.1:17478, no authentication), and waits until both are healthy. `just db-down` stops them; `just db-reset` deletes their data and starts them clean.
@@ -116,13 +116,13 @@ This section is the single source of truth for project commands. Other documents
 - Consumers: after a change, also run the web and app checks
 
 ### app
-- Run locally: {{command}}
-- Test: {{command}}
-- E2E: {{command or N/A}}
-- Lint: {{command}}
-- Typecheck: {{command or N/A}}
-- Build (mobile): {{command}}
-- Build (desktop): {{command}}
+- Run locally: `just app dev` (desktop window; front end on http://127.0.0.1:11424; start the api with `just api dev` for live data). Mobile: `just app dev-android` (device or emulator) and `just app dev-ios` (macOS only)
+- Test: `just app test` (front end with Vitest, then `cargo test` for `src-tauri`)
+- E2E: N/A (the owner checks the running app; web covers the shared start page with Playwright)
+- Lint: `just app lint` (ESLint, Prettier, rustfmt and clippy; `just app format` fixes formatting)
+- Typecheck: `just app typecheck` (vue-tsc and `cargo check`)
+- Build (mobile): `just app build-android` (debug APK on Windows, macOS or Linux; `just app build-android x86_64` builds the emulator ABI only) · `just app build-ios` (simulator build; macOS with Xcode only)
+- Build (desktop): `just app build-desktop` (unsigned installers for the OS you run it on, in `target/release/bundle/`); `just app build` builds only the front end
 
 ### api
 - Run locally: `just api dev` (http://127.0.0.1:18084; needs `just db-up`)

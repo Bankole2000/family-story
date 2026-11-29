@@ -1,0 +1,67 @@
+# app recipes: `just app <recipe>` from the repository root (README.md, Commands).
+# Recipes run in this folder. Builds need Tauri's prerequisites for the platform
+# (README.md, Local development); Android needs ANDROID_HOME, NDK_HOME and a JDK 17+ in
+# JAVA_HOME, and iOS needs macOS with Xcode.
+
+set shell := ["bash", "-euo", "pipefail", "-c"]
+set windows-shell := ["bash", "-euo", "pipefail", "-c"]
+
+# Install the workspace's dependencies.
+install:
+    pnpm install
+
+# Desktop window with hot reload; the front end runs on 127.0.0.1:11424 (start the api with `just api dev`).
+dev:
+    pnpm tauri dev
+
+# Run on a connected Android device or emulator, with hot reload.
+dev-android:
+    pnpm tauri android dev
+
+# Run in the iOS simulator, with hot reload (macOS only).
+dev-ios:
+    pnpm tauri ios dev
+
+# Front-end unit and component tests (Vitest, jsdom), then the shell's Rust tests.
+test:
+    pnpm test
+    cargo test -p family-story-app
+
+# ESLint and Prettier for the front end; rustfmt and clippy (warnings as errors) for src-tauri.
+lint:
+    pnpm lint
+    cargo fmt -p family-story-app --check
+    cargo clippy -p family-story-app --all-targets -- -D warnings
+
+# vue-tsc for the front end; cargo check for src-tauri.
+typecheck:
+    pnpm typecheck
+    cargo check -p family-story-app --all-targets
+
+# Front-end production build into dist/ (what the shell bundles); `just check` runs it.
+build:
+    pnpm build:web
+
+# Unsigned installers for this OS, in target/release/bundle/ (signing is a release step).
+build-desktop:
+    pnpm tauri build
+
+# Debug APK, unsigned for release, in src-tauri/gen/android/app/build/outputs/apk/.
+# `targets` limits the ABIs, e.g. `just app build-android x86_64` for the emulator only.
+build-android targets="aarch64 armv7 i686 x86_64":
+    pnpm tauri android build --debug --apk --target {{targets}}
+
+# Simulator build (macOS with Xcode only); `tauri ios init` must have been run on a Mac first.
+build-ios:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [[ "$(uname -s)" != Darwin ]]; then
+      echo "build-ios needs macOS with Xcode." >&2
+      exit 1
+    fi
+    pnpm tauri ios build --debug --target aarch64-sim
+
+# Rewrite front-end files with Prettier and Rust files with rustfmt.
+format:
+    pnpm format
+    cargo fmt -p family-story-app
