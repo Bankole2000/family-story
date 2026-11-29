@@ -93,12 +93,12 @@ This section is the single source of truth for project commands. Other documents
 - Build: {{command}}
 
 ### web
-- Run locally: {{command}}
-- Test: {{command}}
-- E2E: {{command or N/A}}
-- Lint: {{command}}
-- Typecheck: {{command or N/A}}
-- Build: {{command}}
+- Run locally: `just web dev` (http://127.0.0.1:15177; start the api with `just api dev` for live data)
+- Test: `just web test`
+- E2E: `just web e2e` (headless, against a mocked api; run `just web e2e-install` once per machine to download the browser)
+- Lint: `just web lint` (ESLint and Prettier; `just web format` fixes formatting)
+- Typecheck: `just web typecheck`
+- Build: `just web build` (into `apps/web/dist/`)
 
 ### ui (packages/ui)
 - Test: `just ui test`
