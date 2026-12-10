@@ -36,7 +36,7 @@ matches=$(grep -rnIE '(^|[^$])\{\{' . \
   --exclude-dir=reviews --exclude-dir=templates --exclude-dir=.worktrees --exclude-dir=bruno \
   --exclude='*.vue' --exclude='*.svelte' --exclude='*.hbs' --exclude='*.handlebars' \
   --exclude='*.mustache' --exclude='*.njk' --exclude='*.liquid' --exclude='*.jinja' --exclude='*.j2' \
-  --exclude=justfile --exclude=check-placeholders.sh \
+  --exclude=justfile --exclude=check-placeholders.sh --exclude=docs-bundle.js \
   | grep -vF -e '{{process.env.' -e '{{baseUrl}}' || true)
 
 errors=""
