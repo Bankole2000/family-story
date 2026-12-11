@@ -703,8 +703,9 @@ function doctor() {
     add(ms.some((m) => /^M0\b/.test(m.title)), 'Milestones created from ROADMAP.md', 'bash scripts/setup-github.sh --milestones');
     const rulesets = gh(['api', `repos/${r.nwo}/rulesets`], { json: true, allowFail: true }) ?? [];
     add(rulesets.some((x) => x.name === 'main-guard'), 'Branch ruleset (main-guard)', 'bash scripts/setup-github.sh --ruleset --approvals <0|1>');
-    const settings = gh(['repo', 'view', '--json', 'autoMergeAllowed,deleteBranchOnMerge'], { json: true, allowFail: true }) ?? {};
-    add(settings.autoMergeAllowed && settings.deleteBranchOnMerge, 'Repository allows auto-merge and deletes merged branches', 'bash scripts/setup-github.sh --repo-settings');
+    // The REST API, as setup-github.sh reads them: `gh repo view --json` has no auto-merge field.
+    const settings = gh(['api', `repos/${r.nwo}`], { json: true, allowFail: true }) ?? {};
+    add(settings.allow_auto_merge === true && settings.delete_branch_on_merge === true,'Repository allows auto-merge and deletes merged branches', 'bash scripts/setup-github.sh --repo-settings');
     if (project) {
       let wf = null;
       try {
