@@ -1,8 +1,8 @@
 # Technical Specification
 
-Status: Approved | Owner: @bankole2000 | Version: 0.3 | Last updated: 2026-11-29
+Status: In review | Owner: @bankole2000 | Version: 0.4 | Last updated: 2026-12-11
 References: FEATURES.md, PRD.md, DESIGN.md
-<!-- review:focus ADR-008, "Mobile capabilities" -->
+<!-- review:focus ADR-008, "Mobile capabilities", ADR-009, "Writes to both stores", "Person photos (M1)", "Consumer auth", "Versioning", "Installed clients", "Forced upgrade", "Authentication", "Google sign-in", "Claimed relationships" -->
 
 ## Architecture overview
 Two clients, one server, two databases (all proposed; see the ADRs below):
@@ -69,6 +69,7 @@ The api owns a graph database (ADR-004) for people, places, life events and medi
 - **Life events are nodes, not single edges:** `(Person)-[:PARTICIPATED_IN {role}]->(Event)-[:AT]->(Place)`. An edge such as `(Person)-[:SCHOOLED_AT]->(Place)` can connect only two nodes, and in Neo4j nothing can point at an edge. An event node can have many participants (a wedding: spouses, witnesses), media, sources and life updates linked to it.
 - **Shortcut edges (optional):** for frequent queries, the api may derive edges such as `(Person)-[:SCHOOLED_AT {from, to}]->(Place)` from the event nodes and keep them in step when events change. They are never edited directly.
 - **Media:** `(Media)-[:DEPICTS]->(Person)`, `(Media)-[:TAKEN_AT]->(Place)`, `(Media)-[:OF]->(Event)`. The file itself lives in object storage; the node holds its metadata and storage key. Limits are settings: `MEDIA_MAX_IMAGE_MB` (default 20), `MEDIA_MAX_VIDEO_MB` (default 500), `MEDIA_MAX_VIDEO_SECONDS` (default 600).
+- **Person photos (M1)** (owner, 2026-11-29): a simple upload through the api (multipart, no resumable or background upload yet) to S3-compatible object storage: MinIO locally, with its S3 API on port 19004 and its console on 19005 (from 9000 and 9001, per the local port rule). The api stores the object key and serves the photo through short-lived presigned URLs (`PHOTO_URL_TTL_SECONDS`, default 3600); clients never get storage credentials. Settings: `S3_ENDPOINT` (default `http://127.0.0.1:19004`), `S3_BUCKET` (default `family-story`).
 - **Trees and access:** every Person, Event, Media and LifeUpdate belongs to one Tree (`IN_TREE`). Memberships, roles and tree links are in PostgreSQL: the api first works out which trees (and which parts of linked trees) the caller may view, then passes those tree IDs into every graph query as a parameter (FT-049). Places are shared between trees.
 - **Example (FT-037):** relatives who went to the same school:
   `MATCH (t:Tree {id: $tree})<-[:IN_TREE]-(a:Person)-[:PARTICIPATED_IN]->(:Schooling)-[:AT]->(s:Place)<-[:AT]-(:Schooling)<-[:PARTICIPATED_IN]-(b:Person)-[:IN_TREE]->(t) WHERE a <> b RETURN s, collect(DISTINCT a) + collect(DISTINCT b) AS people`, then filtered to people related by a kinship path.
@@ -76,7 +77,7 @@ The api owns a graph database (ADR-004) for people, places, life events and medi
 ### Relational data (proposed, ADR-007)
 PostgreSQL holds everything that isn't relationship data: accounts and sign-in (R-09), roles and tree memberships (R-08), tree links and what each side shares (R-16), change requests (R-06), change history and other audit entries (R-12), notifications (R-13), content reports (R-14), the type catalogue (R-17) and settings. Graph records refer to these by ID (e.g. `account_id`, `tree_id`), and the api checks every permission in PostgreSQL before it queries the graph.
 
-- **Writes to both stores:** the two databases can't share a transaction. Proposed: a change is saved in PostgreSQL together with an outbox row in one transaction; a worker in the api applies it to the graph and marks the row done, retrying on failure. Change history therefore never records a change the graph doesn't have, and the reverse.
+- **Writes to both stores** (J-01 wave contract, M1; owner to confirm in this review): the two databases can't share a transaction. A graph change is saved in PostgreSQL as an outbox row in the same transaction as its records. The api applies it to Neo4j at once and marks the row done; if Neo4j fails, the api's worker retries it (`OUTBOX_RETRY_SECONDS`, default 5) until it is applied. Change history therefore never records a change the graph doesn't eventually have, and the graph never has a change that change history doesn't. Graph queries take the caller's allowed tree IDs as parameters.
 - **Logs:** audit and activity entries are kept in PostgreSQL (above). Application logs (requests, errors) are structured output collected by the hosting platform, not database rows (see Logging and observability).
 
 ## API and integrations
@@ -91,15 +92,15 @@ Every server app has a contract package. List every consumer, including other se
 
 | Provider | Contract | Consumers | Consumer auth | Compatibility rule |
 |---|---|---|---|---|
-| api | packages/api-contract | web, app (mobile, desktop) | {{user sessions/tokens}} | Installed-client window (below) |
+| api | packages/api-contract | web, app (mobile, desktop) | Session cookie (web), bearer session token (app) | Installed-client window (below) |
 
 ### API compatibility
 - Clients and servers use generated or shared types from the contract package; they don't hand-write request shapes.
-- Versioning: {{e.g. additive changes only within /v1; breaking changes need /v2}}.
-- Installed clients (mobile, desktop) cannot be force-updated instantly. A provider with installed-client consumers supports every client version released in the last {{N months / N versions}}.
+- Versioning (owner, 2026-11-29): additive changes only within `/v1`; breaking changes need `/v2`.
+- Installed clients (mobile, desktop) cannot be force-updated instantly. A provider with installed-client consumers supports every client version for 6 months after its release (owner, 2026-11-29).
 - Server-to-server: services deploy independently, so for the duration of a rollout both the old and new version of each service are live. Every change must work with the previous version of each consumer and provider.
 - Breaking a field or endpoint: add the replacement → release consumers that use it → wait out the compatibility window → remove the old one. Record each step in an ADR.
-- Forced upgrade: {{how an installed client learns its version is unsupported, e.g. a minimum-version endpoint checked at startup}}.
+- Forced upgrade (owner, 2026-11-29): at startup the app reads `min_app_version` from `GET /v1/meta` (public) and, when its own version is older, blocks with "Update required". The api's `MIN_APP_VERSION` setting (default `0.0.0`) sets it.
 
 ## Infrastructure
 - Tool and layout: see ADR-002 and `infra/AGENTS.md`. {{e.g. modules/ plus environments/<env>/}}
@@ -124,7 +125,11 @@ Proposed (ADR-007): audit and activity entries in PostgreSQL; application logs a
 - Client apps (web, mobile, desktop) are public: their code and configuration ship to users. They hold no secrets; anything they can access, an attacker can too. All authorization is enforced server-side.
 - Internal apps (e.g. admin, ops) are still public on the internet unless the network says otherwise; they rely on server-side authorization like any other client.
 - Server-to-server calls use service credentials scoped to what the caller needs, never a forwarded user token.
-- {{Identity, permissions, input validation, secrets storage, sensitive data, threat mitigations, retention}}
+- **Authentication** (owner, 2026-11-29; ADR-009): the api has its own authentication, with no identity provider. Passwords are hashed with argon2id. Sessions are an httpOnly cookie for the web and a bearer token for the app, which keeps it in the OS keychain. Session tokens are stored only as hashes, so a database leak doesn't give working sessions.
+- **Google sign-in** (owner, 2026-11-29 and 2026-12-11): Google is the only social sign-in in M1, on the web and Android. Sign in with Apple is a release prerequisite for the first iOS release (ADR-009). Google sign-in with an email that matches a password account signs in to that account and links Google to it, behind `GOOGLE_LINK_BY_EMAIL` (default true; when false the api refuses with `account_exists`).
+- **Open security item, to resolve before launch:** email verification doesn't exist yet, so account emails are unverified. Linking Google by email then trusts an address nobody has confirmed: someone can sign up with another person's email and a password they know, and when that person later signs in with Google they land in, and add their data to, an account the other party can also sign in to. Decide email verification (and whether linking requires it) before launch.
+- **Claimed relationships** (FT-059; owner, 2026-11-29 and 2026-12-11): the proposer chooses the other member by email address. The api answers every claim the same way, with no response or timing difference, whether or not the address has an account. On accepting, the accepter is represented in the proposer's tree by the existing person there linked to their account, otherwise by a new person made from their profile. "My relatives" (FT-061) lets the proposer read, not edit, the accepter's immediate family (parents, partners, siblings, children) from the trees the accepter owns.
+- {{Permissions, input validation, secrets storage, sensitive data, threat mitigations, retention}}
 
 ## Technical decisions
 | ID | Decision | Rationale | Status |
@@ -137,6 +142,7 @@ Proposed (ADR-007): audit and activity entries in PostgreSQL; application logs a
 | ADR-006 | API: Rust with axum and tokio; OpenAPI generated from the code into packages/api-contract | Owner's choice of Rust; axum is the most widely used Rust web framework and works with the async database drivers (sqlx for PostgreSQL, a Bolt driver for the graph). Generating the spec from the code keeps the contract and the server in step | Accepted |
 | ADR-007 | Two databases: a graph database for relationship data (ADR-004) and PostgreSQL for accounts, authorization, audit and other records | Each kind of data goes where it fits: traversals in the graph; transactions, constraints and relational queries for authorization and audit in PostgreSQL. Costs: two databases to run and back up, and writes to both coordinated through an outbox. Alternative: everything in the graph database, simpler to run but weaker for authorization and audit | Accepted |
 | ADR-008 | App: Tauri 2 for iOS, Android, Windows, macOS and Linux, with the shared Vue front end | One code base for five platforms, reusing the web UI, with a Rust shell that matches the api's language. Tauri's mobile support is newer than its desktop support: check camera and photo-library access, background media upload and push notifications in M0 (findings: Mobile capabilities, below). Alternatives: Capacitor (web UI, more mature mobile plugins) or separate native apps | Accepted |
+| ADR-009 | Authentication: the api's own accounts and sessions (argon2id password hashes; httpOnly session cookie for the web, bearer token in the OS keychain for the app; session tokens stored only as hashes), with Google as the only social sign-in in M1 (web and Android). Release prerequisite: Sign in with Apple before the first iOS release | Owner's decision, 2026-11-29. Keeps accounts in PostgreSQL with the rest of authorization and adds no identity-provider dependency or cost. App Store rules require Sign in with Apple in an iOS app that offers other social sign-in. Alternative: a hosted identity provider (e.g. Cognito, Auth0), less code to own but another service and vendor lock-in. Open before launch: email verification (Security and privacy) | Accepted |
 
 ### Mobile capabilities (ADR-008, TASK-009)
 M0 check, 2026-11-29, against Tauri 2.12 (wry 0.57.4).
@@ -155,4 +161,4 @@ M0 check, 2026-11-29, against Tauri 2.12 (wry 0.57.4).
 - **Overall:** nothing found so far needs Capacitor. Background upload needs custom native code in either framework, and push waits for the provider choice. The owner decides whether ADR-008 stands.
 
 ## Open decisions and approval
-Revision 0.3 approved by Bankole on 2026-11-28 (docs/reviews/2026-11-28-TECHNICAL.md). Unresolved: ADR-002 (infrastructure-as-code tool), hosting, and the remaining placeholders.
+Revision 0.3 approved by Bankole on 2026-11-28 (docs/reviews/2026-11-28-TECHNICAL.md). Revision 0.4 (the owner's M1 decisions of 2026-11-29 and 2026-12-11, TASK-010) is in review. Unresolved: ADR-002 (infrastructure-as-code tool), hosting, email verification before launch, and the remaining placeholders.
