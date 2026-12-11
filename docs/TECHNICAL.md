@@ -2,7 +2,7 @@
 
 Status: Approved | Owner: @bankole2000 | Version: 0.3 | Last updated: 2026-11-29
 References: FEATURES.md, PRD.md, DESIGN.md
-<!-- review:focus ADR-008, "Mobile capabilities" -->
+<!-- review:focus ADR-008, "Mobile capabilities", "The exception is MinIO" -->
 
 ## Architecture overview
 Two clients, one server, two databases (all proposed; see the ADRs below):
