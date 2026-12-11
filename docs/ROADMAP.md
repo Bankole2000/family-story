@@ -1,6 +1,6 @@
 # Development Roadmap
 
-Status: Approved | Owner: @bankole2000 | Version: 0.6 | Last updated: 2026-11-28
+Status: Approved | Owner: @bankole2000 | Version: 0.6 | Last updated: 2026-12-11
 References: FEATURES.md, PRD.md, DESIGN.md, TECHNICAL.md, TESTING.md
 
 ## Milestones
@@ -22,15 +22,15 @@ Managing milestones: a milestone is the set of journeys in its Journeys column. 
 
 ### M0 checklist
 Every project with a client and a server needs these in M0; drop the ones that don't apply.
-- [ ] Workspaces and toolchain versions pinned (ADR-001); apps and packages created from `templates/`.
-- [ ] Each server answers a health check that includes its database, with request IDs and the standard error body.
-- [ ] Local defaults (TECHNICAL.md, Local development): uncommon ports, `127.0.0.1`, trust-auth database in `docker-compose.yml`, a gitignored `docker-compose.override.yml` for personal services.
-- [ ] Each app's `.env.example` documents every variable; clients get the server URL from public configuration.
-- [ ] CORS on each server for every client origin (browser, desktop and mobile shells), from configuration.
-- [ ] Generated contracts (API spec, typed clients) are committed, with checks that fail when they are out of date. Generators write their own output files.
-- [ ] An api client collection (e.g. Bruno) for manual testing, with a check that it matches the spec.
-- [ ] CI runs per app with path filters and one required `ci-ok` check; Dependabot configured.
-- [ ] TC-000: on a fresh clone, every README step and command works, and each client shows live data from the server. A human checks each client in a browser or the app, including the browser console.
+- [x] Workspaces and toolchain versions pinned (ADR-001); apps and packages created from `templates/`.
+- [x] Each server answers a health check that includes its database, with request IDs and the standard error body.
+- [x] Local defaults (TECHNICAL.md, Local development): uncommon ports, `127.0.0.1`, trust-auth database in `docker-compose.yml`, a gitignored `docker-compose.override.yml` for personal services.
+- [x] Each app's `.env.example` documents every variable; clients get the server URL from public configuration.
+- [x] CORS on each server for every client origin (browser, desktop and mobile shells), from configuration.
+- [x] Generated contracts (API spec, typed clients) are committed, with checks that fail when they are out of date. Generators write their own output files.
+- [x] An api client collection (e.g. Bruno) for manual testing, with a check that it matches the spec.
+- [x] CI runs per app with path filters and one required `ci-ok` check; Dependabot configured.
+- [x] TC-000: on a fresh clone, every README step and command works, and each client shows live data from the server. A human checks each client in a browser or the app, including the browser console. Passed on 2026-12-11, checked by the owner.
 
 ## Work breakdown
 | Task key | Outcome | App | Features | Requirement IDs | Tests | Milestone | Depends on | Priority | Issue |
