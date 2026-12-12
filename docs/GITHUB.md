@@ -1,6 +1,6 @@
 # GitHub Management Specification
 
-Status: Draft | Owner: @bankole2000 | Version: 0.1 | Last updated: 2026-11-28
+Status: Draft | Owner: @bankole2000 | Version: 0.1 | Last updated: 2026-12-12
 
 ## Configuration
 - Repository: Bankole2000/family-story
@@ -152,8 +152,8 @@ Agents use `scripts/agent` (`node scripts/agent.mjs`; see the README Commands) i
 - `work`: claims the best workable task (the next one if another agent wins it) and prints its brief: where to work, what to read, how to finish.
 - `pr`, `block`, `ask`: open the PR (In Review unless it's a draft; auto-merge once the checks are required); set Blocked with `needs:human-input` and the reason; ask the owner a question on the issue.
 - `ready`: re-runs the definition-of-ready check, sets AI Ready, approves what the approved documents cover and undoes approvals of changed issues.
-- `review-next`: takes the oldest low- or medium-risk PR without a review of its head commit that this agent didn't write, locks it (an `agent-lock/review-…` branch, so two reviewers don't take the same commit), checks it out in `.worktrees/review-…` and prints the review brief.
-- `review <pr> --body-file <file>`: posts a review in the Review output format (AGENTS.md) as a comment review (GitHub doesn't let a PR's author approve it, and agents post as the owner), adds the reviewer's name and `agent:reviewed` to re-run the risk gate, and releases the lock. It refuses a review by the PR's author.
+- `review-next`: takes the oldest low- or medium-risk PR without a review of its head commit that this agent didn't write and that isn't handed to the owner (`needs:human-input`), locks it (an `agent-lock/review-…` branch, so two reviewers don't take the same commit), checks it out in `.worktrees/review-…` and prints the review brief.
+- `review <pr> --body-file <file>`: posts a review in the Review output format (AGENTS.md) as a comment review (GitHub doesn't let a PR's author approve it, and agents post as the owner), adds the reviewer's name and `agent:reviewed` to re-run the risk gate, and releases the lock. It refuses a review by the PR's author. `--handover <text>` also gives the PR to the owner (`needs:human-input` and a comment saying what to check), for a check the reviewer can't run, such as a build or launch on a device; the review then says "Comment only". The owner merges the PR, or reports the result in a comment naming the commit and removes `needs:human-input` and `agent:reviewed` so a reviewer looks again.
 - `fix-next`: takes the oldest stuck PR: one that conflicts with the default branch, has a failed CI check, or whose latest agent review of the head commit says "Request changes" (drafts and PRs with `needs:human-input` are left alone). It locks the head commit (an `agent-lock/fix-…` branch), checks the PR's branch out in its worktree, sets the task In Progress and prints the fix brief. A PR gets at most `agents.maxFixRounds` rounds (`.github/risk-rules.json`, default 3); then it goes to the owner with `needs:human-input`.
 - `fixed <pr> --summary <text>`: pushes the fix, records the round on the PR, releases the lock and sets the task In Review. The new commit clears `agent:reviewed`, so the reviewers look again. `--handover <text>` gives the PR to the owner instead (`needs:human-input`; removing the label lets a fixer try again).
 - `apply-next`: takes the committed document reviews whose "Review status" is Open (docs/reviews/, on the default branch), on the `docs-review-apply` branch, which is the lock: one editor at a time, until its PR merges. The editor applies them (AGENTS.md, "Applying doc reviews") and opens a PR with `scripts/agent pr`; document changes are high risk, so the owner merges it.
