@@ -15,7 +15,8 @@
 //   plan --file <plan.json> [--dry-run]
 //                                 Create or update a milestone's plan issues and tasks (idempotent
 //                                 by task key), with waves, coverage and wave contracts
-//   review <pr> --body-file <f>   Post an agent review ("Verdict: …") and re-run the risk gate
+//   review <pr> --body-file <f>   Post an agent review ("Verdict: …") and re-run the risk gate;
+//          [--handover <text>]     --handover also gives the PR to the owner (needs:human-input)
 //   review-next                   Take the next PR that needs an agent review, in its own worktree
 //   fix-next                      Take the oldest stuck PR (conflict, failed CI, changes requested)
 //                                 in its branch's worktree and print the fix brief
@@ -415,6 +416,7 @@ function reviewCandidates() {
   const want = [RULES.riskLabels?.low, RULES.riskLabels?.medium].filter(Boolean);
   return prs.filter((p) => !p.isDraft
     && labelsOf(p).some((l) => want.includes(l))
+    && !labelsOf(p).includes(HUMAN_LABEL)
     && !labelsOf(p).includes(RULES.agentReviewLabel)
     && (p.body ?? '').match(AUTHOR_MARK)?.[1]?.toLowerCase() !== myName().toLowerCase())
     .sort((a, b) => a.number - b.number);
@@ -442,12 +444,15 @@ function reviewBrief({ pr, path, level }, name) {
 
 Review pull request #${pr.number}: ${pr.title} (risk: ${level}). This folder (${path}) is a detached checkout of its head commit ${pr.headRefOid.slice(0, 7)}. Don't commit or push here: you are reviewing, not fixing.
 
-1. Read the PR description and the issue it links; check every acceptance criterion against the code and its tests.
+1. Read the PR description, its comments and the issue it links; check every acceptance criterion against the code and its tests. A check the owner reports in a PR comment (e.g. a device build) counts as evidence for this commit when it names it.
 2. Run the checks in the README Commands for every app the PR changes.
 3. Write the review in the Review output format: the "Verdict:" line first, evidence for each criterion, findings, and a "Scope and risk" section${level === 'medium' ? ' (required for medium risk: say why each sensitive change is safe)' : ''}.
 4. Post it: scripts/agent review ${pr.number} --body-file <file>
 
 Approve only when every criterion has evidence and nothing is blocking. You didn't write this code; judge it on its own.
+
+Nobody reads this session's replies or answers its questions: the review you post is the only result. Always post one before you stop, and never end by asking for something. If a check needs what this session can't do (a device or emulator, a visual check, credentials, a tool that isn't installed), post "Verdict: Comment only" with the exact command and what to look for, and hand the PR to the owner:
+  scripts/agent review ${pr.number} --body-file <file> --handover "<the check the owner must run, and what result lets this PR merge>"
 `;
 }
 
@@ -931,6 +936,11 @@ const commandsTable = {
     if (labelsOf(info).includes(label)) gh(['pr', 'edit', String(pr), '--remove-label', label]);
     gh(['pr', 'edit', String(pr), '--add-label', label]);
     releaseLock(lockBranch({ number: pr, headRefOid: info.headRefOid }));
+    if (opts.handover) {
+      gh(['pr', 'edit', String(pr), '--add-label', HUMAN_LABEL], { allowFail: true });
+      prComment(pr, `**Needs the owner.** ${opts.handover}\n\nWhen it's done, merge the PR (or add \`human:merge-ok\`), or report the result in a comment that names the commit and remove \`${HUMAN_LABEL}\` and \`${label}\` so a reviewer looks again.`);
+      return console.log(`Review posted on #${pr} and handed to the owner (${HUMAN_LABEL}).`);
+    }
     console.log(`Review posted on #${pr}; the risk gate runs again.`);
   },
 
