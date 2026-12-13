@@ -1,6 +1,6 @@
 # GitHub Management Specification
 
-Status: Draft | Owner: @bankole2000 | Version: 0.1 | Last updated: 2026-12-12
+Status: Draft | Owner: @bankole2000 | Version: 0.1 | Last updated: 2026-12-13
 
 ## Configuration
 - Repository: Bankole2000/family-story
@@ -169,7 +169,7 @@ One agent session per task keeps each session's context small, and a separate se
 - `--role fix` runs `fix-next` the same way, and `--role apply` runs `apply-next`. A fix session that pushes nothing counts as a round, so a PR that can't be fixed reaches the owner.
 - `scripts/agent swarm --wait 120` starts several loops at once: `--workers 2 --reviewers 1 --fixers 1 --editors 1` by default. Each gets its own name, so reviewers never review their own work.
 - Each session is stopped after `agents.sessionTimeoutMinutes` (default 60; `--timeout <minutes>` overrides it), with everything it started, and its job handed back: a task is blocked with the reason, a review or fix lock is released. Settings live in the `agents` section of `.github/risk-rules.json`. Run `scripts/agent cleanup` now and then (or after a crash) to catch work whose session died.
-- The agent command is `claude -p --permission-mode acceptEdits` by default, with the prompt on standard input; set `--cmd` or `AGENT_CMD` for another (for example `codex exec -`). Sessions start in the worktree, so `.claude/settings.json` and its guard hook apply to them. Commands the settings don't allow are refused in a non-interactive session; add the project's build and test commands to the allow list.
+- The agent command is `claude -p --permission-mode acceptEdits` by default, with the prompt on standard input; set `--cmd` or `AGENT_CMD` for another (for example `codex exec -`). Sessions start in the worktree, so `.claude/settings.json` and its guard hook apply to them. Commands the settings don't allow are refused in a non-interactive session; add the project's build and test commands to the allow list. Here they allow every `just` recipe (the README Commands), `pnpm install`, `add` and `remove` (pnpm runs dependency build scripts only for packages the workspace approves), read-only package queries (`pnpm view`, `npm view`, `pnpm list`, `why`, `outdated`, `licenses`), `cargo check`, `tree` and `metadata`, and `docker compose ps` and `logs`. Adding a dependency still follows AGENTS.md (Boundaries), and lock files are medium risk in the risk gate.
 - Parallel work comes from the plan's waves: tasks in one wave don't depend on each other, and the wave contract fixes the interfaces between them.
 
 ## "Needs me" view
