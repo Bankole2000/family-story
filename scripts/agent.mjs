@@ -202,9 +202,9 @@ class Board {
 }
 
 // ---------- issues ----------
-const ISSUE_FIELDS = 'number,title,body,state,labels,milestone,assignees,url,id';
+const ISSUE_FIELDS = 'number,title,body,state,stateReason,labels,milestone,assignees,url,id';
 const getIssue = (n) => gh(['issue', 'view', String(n), '--json', ISSUE_FIELDS], { json: true });
-const listByTitle = (prefix) => gh(['issue', 'list', '--state', 'open', '--limit', '500', '--search', `"${prefix}" in:title`, '--json', ISSUE_FIELDS], { json: true })
+const listByTitle = (prefix, state = 'open') => gh(['issue', 'list', '--state', state, '--limit', '500', '--search', `"${prefix}" in:title`, '--json', ISSUE_FIELDS], { json: true })
   .filter((i) => i.title.startsWith(prefix));
 const openTasks = () => listByTitle('[Task]');
 const taskKey = (title) => title.match(/\bTASK-\d+\b/)?.[0] ?? null;
@@ -1085,12 +1085,20 @@ function planCommand(plan, dry) {
   if (errors.length) throw new Error(`The plan has problems; nothing was written:\n- ${errors.join('\n- ')}`);
   for (const w of warnings) console.warn(`warning: ${w}`);
 
-  const existing = new Map(openTasks().map((i) => [taskKey(i.title), i]));
+  // Closed tasks too: a re-run must not recreate finished work. Of several issues with one key,
+  // an open one wins, then one closed as completed (not a duplicate closed as not planned), then the oldest.
+  const rank = (i) => (i.state === 'OPEN' ? 0 : i.stateReason === 'COMPLETED' ? 1 : 2);
+  const existing = new Map();
+  for (const i of listByTitle('[Task]', 'all')) {
+    const key = taskKey(i.title), had = key && existing.get(key);
+    if (key && (!had || rank(i) < rank(had) || (rank(i) === rank(had) && i.number < had.number))) existing.set(key, i);
+  }
+  const isClosed = (i) => i && i.state !== 'OPEN';
   const byKeyTask = new Map(tasks.map((t) => [t.key, t]));
   console.log(`Waves (tasks in one wave can be built in parallel):`);
   waves.forEach((w, k) => console.log(`  ${k + 1}. ${w.map((key) => `${key} ${byKeyTask.get(key).title}`).join(' | ')}`));
   if (dry) {
-    for (const t of tasks) console.log(`${existing.has(t.key) ? 'update' : 'create'} ${t.key}: ${t.title} [${t.journey}, ${milestoneKey(t.milestone)}]`);
+    for (const t of tasks) console.log(`${isClosed(existing.get(t.key)) ? 'keep (closed)' : existing.has(t.key) ? 'update' : 'create'} ${t.key}: ${t.title} [${t.journey}, ${milestoneKey(t.milestone)}]`);
     if (journeysCfg) for (const j of Object.keys(journeysCfg)) console.log(`plan issue: [Plan] ${msKey} ${j}`);
     return;
   }
@@ -1101,6 +1109,12 @@ function planCommand(plan, dry) {
     const title = `[Task] ${t.key}: ${t.title}`;
     const labels = [...new Set(['ai:planned', ...(t.labels ?? [])])];
     let issue = existing.get(t.key);
+    if (isClosed(issue)) {
+      // Done (or dropped): left as it is, but still linked from its plan and its dependants.
+      console.log(`kept #${issue.number} ${title} (closed)`);
+      byKey.set(t.key, issue);
+      continue;
+    }
     if (issue) {
       const args = ['issue', 'edit', String(issue.number), '--title', title, '--body-file', '-', '--milestone', t.milestone];
       for (const l of labels) args.push('--add-label', l);
@@ -1151,6 +1165,7 @@ function planCommand(plan, dry) {
   const ref = (x) => (typeof x === 'number' || /^#?\d+$/.test(String(x)) ? Number(String(x).replace('#', '')) : (byKey.get(x) ?? existing.get(x))?.number);
   for (const t of tasks) {
     const issue = byKey.get(t.key);
+    if (isClosed(issue)) continue; // linked when it was written
     const parent = t.parent ? ref(t.parent) : planIssues.get(t.journey);
     if (parent) gh(['api', '-X', 'POST', `repos/${repo().nwo}/issues/${parent}/sub_issues`, '-F', `sub_issue_id=${issueId(issue.number)}`], { allowFail: true });
     for (const b of t.blockedBy ?? []) {
@@ -1165,6 +1180,7 @@ function planCommand(plan, dry) {
   const waiting = new Map();
   let byDocs = 0;
   for (const t of tasks) {
+    if (isClosed(byKey.get(t.key))) continue; // finished work needs no approval
     const issue = getIssue(byKey.get(t.key).number);
     const problems = lint(issue, board, index);
     if (approvalHolds(issue, board, { fix: false })) continue;
