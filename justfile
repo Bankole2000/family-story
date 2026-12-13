@@ -66,17 +66,16 @@ contracts-check:
     fi
     echo "Contracts are up to date."
 
-# Start PostgreSQL, Neo4j and MinIO, wait until all are healthy, then create MinIO's
-# private `family-story` bucket if it doesn't exist yet.
+# Start PostgreSQL, Neo4j and SeaweedFS (S3 storage, which creates its private
+# `family-story` bucket), and wait until all are healthy.
 db-up:
-    docker compose up -d --wait postgres neo4j minio
-    docker compose exec -T minio sh -c 'mc alias set fs http://127.0.0.1:9000 minioadmin minioadmin >/dev/null && mc mb --ignore-existing fs/family-story && mc anonymous set none fs/family-story'
+    docker compose up -d --wait postgres neo4j seaweedfs
 
-# Stop the local databases and MinIO, keeping their data.
+# Stop the local databases and SeaweedFS, keeping their data.
 db-down:
     docker compose down
 
-# Delete the local databases' and MinIO's data and start them clean (an empty bucket).
+# Delete the local databases' and SeaweedFS's data and start them clean (an empty bucket).
 db-reset:
     docker compose down --volumes
     just db-up
