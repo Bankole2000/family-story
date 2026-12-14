@@ -21,10 +21,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/signin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Signs in with an email and password. An unknown email and a wrong password get the same
+         *     401 `invalid_credentials`.
+         */
+        post: operations["signin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/signout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ends this session only; the account's other sessions keep working. */
+        post: operations["signout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/signup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Creates an account with an email and password, and signs it in. */
+        post: operations["signup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in account. */
+        get: operations["me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/meta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public settings clients need before signing in. No authentication. */
+        get: operations["meta"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description An account as clients see it. */
+        Account: {
+            /** @example Ada */
+            display_name: string;
+            /** @example ada@example.com */
+            email: string;
+            /**
+             * @description UUIDv7.
+             * @example 01939d6e-7f3a-7c2b-9d4e-5f6a7b8c9d0e
+             */
+            id: string;
+        };
+        AuthResponse: {
+            account: components["schemas"]["Account"];
+            /**
+             * @description The session token, only when `session` was `token`; send it as
+             *     `Authorization: Bearer <token>`. With `cookie`, the session is in `fs_session`.
+             */
+            token?: string;
+        };
         /** @enum {string} */
         CheckStatus: "ok" | "error";
         ErrorBody: {
@@ -36,6 +144,10 @@ export interface components {
              * @example not_found
              */
             code: string;
+            /** @description For validation errors: what is wrong with each field, by field name. */
+            fields?: {
+                [key: string]: string;
+            };
             /**
              * @description Text safe to show to users; never contains internal details.
              * @example No route matches this path.
@@ -43,6 +155,13 @@ export interface components {
             message: string;
             /** @description The request's `X-Request-Id`, to find it in the logs. */
             request_id: string;
+        };
+        /** @description Google OAuth client IDs for Google sign-in; `null` while not configured. */
+        GoogleClientIds: {
+            /** @description `GOOGLE_CLIENT_ID_ANDROID`. */
+            android: string | null;
+            /** @description `GOOGLE_CLIENT_ID_WEB`. */
+            web: string | null;
         };
         HealthResponse: {
             /** @description Each dependency and its state. */
@@ -59,6 +178,43 @@ export interface components {
         };
         /** @enum {string} */
         HealthStatus: "ok" | "degraded";
+        MeResponse: {
+            account: components["schemas"]["Account"];
+        };
+        MetaResponse: {
+            /**
+             * @description The api's version.
+             * @example 0.1.0
+             */
+            api_version: string;
+            google_client_ids: components["schemas"]["GoogleClientIds"];
+            /**
+             * @description The oldest app version the api supports (`MIN_APP_VERSION`); older apps ask the
+             *     user to update.
+             * @example 0.0.0
+             */
+            min_app_version: string;
+        };
+        /**
+         * @description How the client holds its session.
+         * @enum {string}
+         */
+        SessionKind: "cookie" | "token";
+        SigninRequest: {
+            /** @example ada@example.com */
+            email: string;
+            password: string;
+            session: components["schemas"]["SessionKind"];
+        };
+        SignupRequest: {
+            /** @example Ada */
+            display_name: string;
+            /** @example ada@example.com */
+            email: string;
+            /** @description At least `PASSWORD_MIN_LENGTH` characters (10 by default). */
+            password: string;
+            session: components["schemas"]["SessionKind"];
+        };
     };
     responses: never;
     parameters: never;
@@ -93,6 +249,175 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    signin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SigninRequest"];
+            };
+        };
+        responses: {
+            /** @description Signed in; with `session: cookie` the response sets `fs_session` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthResponse"];
+                };
+            };
+            /** @description `invalid_credentials` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `validation_failed`, with `fields` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    signout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signed out; a cookie session's `fs_session` is cleared */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `csrf_required`: a cookie session without `X-CSRF: 1` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    signup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignupRequest"];
+            };
+        };
+        responses: {
+            /** @description Account created and signed in; with `session: cookie` the response sets `fs_session` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthResponse"];
+                };
+            };
+            /** @description `email_taken`: an account already uses this email */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `validation_failed`, with `fields` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The signed-in account */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    meta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The api's public settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetaResponse"];
                 };
             };
         };

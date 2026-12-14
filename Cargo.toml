@@ -9,3 +9,11 @@ members = ["apps/api", "apps/app/src-tauri"]
 edition = "2024"
 license = "MIT"
 publish = false
+
+# Password hashing (argon2id, 19 MiB per hash) is far slower unoptimized; optimize just these
+# crates in debug and test builds so the api's tests and `just api dev` stay quick.
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3

@@ -1,0 +1,26 @@
+meta {
+  name: POST /v1/auth/signout
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/v1/auth/signout
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Ends this session only. Cookie sessions must also send "X-CSRF: 1" (403 csrf_required
+  otherwise) and get fs_session cleared.
+}
+
+tests {
+  test("answers 204", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

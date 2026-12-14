@@ -40,10 +40,253 @@
           }
         }
       }
+    },
+    "/v1/auth/signin": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Signs in with an email and password. An unknown email and a wrong password get the same\n401 `invalid_credentials`.",
+        "operationId": "signin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SigninRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in; with `session: cookie` the response sets `fs_session`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_credentials`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`validation_failed`, with `fields`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/signout": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Ends this session only; the account's other sessions keep working.",
+        "operationId": "signout",
+        "responses": {
+          "204": {
+            "description": "Signed out; a cookie session's `fs_session` is cleared"
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`csrf_required`: a cookie session without `X-CSRF: 1`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session_cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/auth/signup": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Creates an account with an email and password, and signs it in.",
+        "operationId": "signup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Account created and signed in; with `session: cookie` the response sets `fs_session`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`email_taken`: an account already uses this email",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`validation_failed`, with `fields`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "The signed-in account.",
+        "operationId": "me",
+        "responses": {
+          "200": {
+            "description": "The signed-in account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session_cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/meta": {
+      "get": {
+        "tags": [
+          "meta"
+        ],
+        "summary": "Public settings clients need before signing in. No authentication.",
+        "operationId": "meta",
+        "responses": {
+          "200": {
+            "description": "The api's public settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetaResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "Account": {
+        "type": "object",
+        "description": "An account as clients see it.",
+        "required": [
+          "id",
+          "email",
+          "display_name"
+        ],
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "example": "Ada"
+          },
+          "email": {
+            "type": "string",
+            "example": "ada@example.com"
+          },
+          "id": {
+            "type": "string",
+            "description": "UUIDv7.",
+            "example": "01939d6e-7f3a-7c2b-9d4e-5f6a7b8c9d0e"
+          }
+        }
+      },
+      "AuthResponse": {
+        "type": "object",
+        "required": [
+          "account"
+        ],
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/Account"
+          },
+          "token": {
+            "type": "string",
+            "description": "The session token, only when `session` was `token`; send it as\n`Authorization: Bearer <token>`. With `cookie`, the session is in `fs_session`."
+          }
+        }
+      },
       "CheckStatus": {
         "type": "string",
         "enum": [
@@ -75,6 +318,16 @@
             "description": "Stable machine-readable code, in snake_case.",
             "example": "not_found"
           },
+          "fields": {
+            "type": "object",
+            "description": "For validation errors: what is wrong with each field, by field name.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
           "message": {
             "type": "string",
             "description": "Text safe to show to users; never contains internal details.",
@@ -83,6 +336,30 @@
           "request_id": {
             "type": "string",
             "description": "The request's `X-Request-Id`, to find it in the logs."
+          }
+        }
+      },
+      "GoogleClientIds": {
+        "type": "object",
+        "description": "Google OAuth client IDs for Google sign-in; `null` while not configured.",
+        "required": [
+          "web",
+          "android"
+        ],
+        "properties": {
+          "android": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`GOOGLE_CLIENT_ID_ANDROID`."
+          },
+          "web": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`GOOGLE_CLIENT_ID_WEB`."
           }
         }
       },
@@ -121,6 +398,105 @@
           "ok",
           "degraded"
         ]
+      },
+      "MeResponse": {
+        "type": "object",
+        "required": [
+          "account"
+        ],
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/Account"
+          }
+        }
+      },
+      "MetaResponse": {
+        "type": "object",
+        "required": [
+          "api_version",
+          "min_app_version",
+          "google_client_ids"
+        ],
+        "properties": {
+          "api_version": {
+            "type": "string",
+            "description": "The api's version.",
+            "example": "0.1.0"
+          },
+          "google_client_ids": {
+            "$ref": "#/components/schemas/GoogleClientIds"
+          },
+          "min_app_version": {
+            "type": "string",
+            "description": "The oldest app version the api supports (`MIN_APP_VERSION`); older apps ask the\nuser to update.",
+            "example": "0.0.0"
+          }
+        }
+      },
+      "SessionKind": {
+        "type": "string",
+        "description": "How the client holds its session.",
+        "enum": [
+          "cookie",
+          "token"
+        ]
+      },
+      "SigninRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "password",
+          "session"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "ada@example.com"
+          },
+          "password": {
+            "type": "string"
+          },
+          "session": {
+            "$ref": "#/components/schemas/SessionKind"
+          }
+        }
+      },
+      "SignupRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "password",
+          "display_name",
+          "session"
+        ],
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "example": "Ada"
+          },
+          "email": {
+            "type": "string",
+            "example": "ada@example.com"
+          },
+          "password": {
+            "type": "string",
+            "description": "At least `PASSWORD_MIN_LENGTH` characters (10 by default)."
+          },
+          "session": {
+            "$ref": "#/components/schemas/SessionKind"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      },
+      "session_cookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "fs_session"
       }
     }
   },
@@ -128,6 +504,14 @@
     {
       "name": "health",
       "description": "Whether the api and its databases are working"
+    },
+    {
+      "name": "auth",
+      "description": "Accounts and sessions. Cookie sessions send `X-CSRF: 1` on unsafe requests"
+    },
+    {
+      "name": "meta",
+      "description": "Public settings clients read before signing in"
     }
   ]
 }

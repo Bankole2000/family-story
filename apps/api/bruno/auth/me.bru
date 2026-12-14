@@ -1,0 +1,27 @@
+meta {
+  name: GET /v1/me
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/v1/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  The signed-in account. 401 unauthenticated without a live session. Run "POST
+  /v1/auth/signup" first for the token.
+}
+
+tests {
+  test("answers 200 with the signed-in account", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().account.email).to.equal(bru.getVar("email"));
+  });
+}

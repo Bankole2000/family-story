@@ -1,0 +1,39 @@
+meta {
+  name: POST /v1/auth/signin
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/v1/auth/signin
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{email}}",
+    "password": "{{password}}",
+    "session": "token"
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 200) {
+    bru.setVar("token", res.getBody().token);
+  }
+}
+
+docs {
+  Signs in the account made by "POST /v1/auth/signup". A wrong password and an unknown email
+  both get 401 invalid_credentials.
+}
+
+tests {
+  test("answers 200 with the account and a new token", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.account.email).to.equal(bru.getVar("email"));
+    expect(body.token).to.be.a("string").and.have.lengthOf(64);
+  });
+}

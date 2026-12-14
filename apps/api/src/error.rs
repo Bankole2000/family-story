@@ -1,6 +1,8 @@
 //! The standard error body (M0 wave contract):
 //! `{"error":{"code":"<snake_case>","message":"<safe text>","request_id":"<id>"}}`.
 
+use std::collections::BTreeMap;
+
 use axum::{
     Json,
     http::StatusCode,
@@ -26,6 +28,10 @@ pub struct ErrorDetail {
     pub message: String,
     /// The request's `X-Request-Id`, to find it in the logs.
     pub request_id: String,
+    /// For validation errors: what is wrong with each field, by field name.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    pub fields: Option<BTreeMap<String, String>>,
 }
 
 /// An error a handler returns; it renders as the standard error body.
@@ -34,6 +40,7 @@ pub struct ApiError {
     pub status: StatusCode,
     pub code: &'static str,
     pub message: String,
+    pub fields: Option<BTreeMap<String, String>>,
 }
 
 impl ApiError {
@@ -42,7 +49,35 @@ impl ApiError {
             status,
             code,
             message: message.into(),
+            fields: None,
         }
+    }
+
+    /// 422 `validation_failed`, with a message for each invalid field.
+    pub fn validation(fields: BTreeMap<String, String>) -> Self {
+        Self {
+            fields: Some(fields),
+            ..Self::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "validation_failed",
+                "Some fields are missing or invalid.",
+            )
+        }
+    }
+
+    /// 401 `unauthenticated`: no session, or one that has ended.
+    pub fn unauthenticated() -> Self {
+        Self::new(
+            StatusCode::UNAUTHORIZED,
+            "unauthenticated",
+            "Sign in to continue.",
+        )
+    }
+
+    /// Logs an unexpected failure (with the request id, from the span) and returns a 500.
+    pub fn internal_from(context: &str, err: impl std::fmt::Display) -> Self {
+        tracing::error!(error = %err, "{context}");
+        Self::internal()
     }
 
     pub fn not_found() -> Self {
@@ -69,6 +104,7 @@ impl IntoResponse for ApiError {
                 code: self.code.to_string(),
                 message: self.message,
                 request_id: request_id::current().unwrap_or_default(),
+                fields: self.fields,
             },
         };
         (self.status, Json(body)).into_response()

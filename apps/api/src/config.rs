@@ -10,6 +10,10 @@ pub const DEFAULT_DATABASE_URL: &str = "postgres://postgres@127.0.0.1:15436/fami
 pub const DEFAULT_NEO4J_URI: &str = "bolt://127.0.0.1:17691";
 pub const DEFAULT_CORS_ORIGINS: &str =
     "http://127.0.0.1:15177,http://127.0.0.1:11424,tauri://localhost,http://tauri.localhost";
+/// J-01 wave contract (plan #60), Settings.
+pub const DEFAULT_PASSWORD_MIN_LENGTH: usize = 10;
+pub const DEFAULT_SESSION_TTL_DAYS: u32 = 30;
+pub const DEFAULT_MIN_APP_VERSION: &str = "0.0.0";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Config {
@@ -20,6 +24,17 @@ pub struct Config {
     pub neo4j_user: String,
     pub neo4j_password: String,
     pub cors_origins: Vec<String>,
+    /// Shortest password accepted at sign-up, in characters.
+    pub password_min_length: usize,
+    /// Days a session lasts since it was last used (sliding expiry).
+    pub session_ttl_days: u32,
+    /// Whether the `fs_session` cookie carries `Secure`. Off locally (plain http).
+    pub cookie_secure: bool,
+    /// Oldest app version the api supports, reported by `/v1/meta`.
+    pub min_app_version: String,
+    /// Google OAuth client IDs reported by `/v1/meta`; `None` until configured.
+    pub google_client_id_web: Option<String>,
+    pub google_client_id_android: Option<String>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -67,6 +82,48 @@ impl Config {
             .filter(|o| !o.is_empty())
             .collect();
 
+        let password_min_length = match get("PASSWORD_MIN_LENGTH") {
+            Some(v) => v
+                .parse::<usize>()
+                .ok()
+                .filter(|n| (1..=MAX_PASSWORD_LENGTH).contains(n))
+                .ok_or_else(|| {
+                    ConfigError(format!(
+                        "PASSWORD_MIN_LENGTH is not a number from 1 to {MAX_PASSWORD_LENGTH}: {v:?}"
+                    ))
+                })?,
+            None => DEFAULT_PASSWORD_MIN_LENGTH,
+        };
+        let session_ttl_days = match get("SESSION_TTL_DAYS") {
+            Some(v) => v
+                .parse::<u32>()
+                .ok()
+                .filter(|n| (1..=3650).contains(n))
+                .ok_or_else(|| {
+                    ConfigError(format!(
+                        "SESSION_TTL_DAYS is not a number of days from 1 to 3650: {v:?}"
+                    ))
+                })?,
+            None => DEFAULT_SESSION_TTL_DAYS,
+        };
+        let cookie_secure = match get("API_COOKIE_SECURE").map(|v| v.to_ascii_lowercase()) {
+            None => false,
+            Some(v) if v == "true" || v == "1" => true,
+            Some(v) if v == "false" || v == "0" => false,
+            Some(v) => {
+                return Err(ConfigError(format!(
+                    "API_COOKIE_SECURE is not true or false: {v:?}"
+                )));
+            }
+        };
+        let min_app_version =
+            get("MIN_APP_VERSION").unwrap_or_else(|| DEFAULT_MIN_APP_VERSION.to_string());
+        if !is_version(&min_app_version) {
+            return Err(ConfigError(format!(
+                "MIN_APP_VERSION is not a version like 1.2.3: {min_app_version:?}"
+            )));
+        }
+
         Ok(Self {
             host,
             port,
@@ -76,12 +133,30 @@ impl Config {
             neo4j_user: get("NEO4J_USER").unwrap_or_else(|| "neo4j".to_string()),
             neo4j_password: get("NEO4J_PASSWORD").unwrap_or_default(),
             cors_origins,
+            password_min_length,
+            session_ttl_days,
+            cookie_secure,
+            min_app_version,
+            google_client_id_web: get("GOOGLE_CLIENT_ID_WEB"),
+            google_client_id_android: get("GOOGLE_CLIENT_ID_ANDROID"),
         })
     }
 
     pub fn addr(&self) -> SocketAddr {
         SocketAddr::new(self.host, self.port)
     }
+}
+
+/// Longest password accepted, in characters: bounds the hashing work one request can ask for.
+pub const MAX_PASSWORD_LENGTH: usize = 1024;
+
+/// `MAJOR.MINOR.PATCH`, each a number.
+fn is_version(v: &str) -> bool {
+    let parts: Vec<&str> = v.split('.').collect();
+    parts.len() == 3
+        && parts
+            .iter()
+            .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
 }
 
 #[cfg(test)]
@@ -131,6 +206,52 @@ mod tests {
         let c = cfg(&[("API_PORT", ""), ("DATABASE_URL", "  ")]).unwrap();
         assert_eq!(c.port, DEFAULT_PORT);
         assert_eq!(c.database_url, DEFAULT_DATABASE_URL);
+    }
+
+    #[test]
+    fn auth_and_meta_defaults_follow_the_j01_contract() {
+        let c = cfg(&[]).unwrap();
+        assert_eq!(c.password_min_length, 10);
+        assert_eq!(c.session_ttl_days, 30);
+        assert!(!c.cookie_secure, "local default is a non-Secure cookie");
+        assert_eq!(c.min_app_version, "0.0.0");
+        assert_eq!(c.google_client_id_web, None);
+        assert_eq!(c.google_client_id_android, None);
+    }
+
+    #[test]
+    fn reads_auth_and_meta_overrides() {
+        let c = cfg(&[
+            ("PASSWORD_MIN_LENGTH", "12"),
+            ("SESSION_TTL_DAYS", "7"),
+            ("API_COOKIE_SECURE", "TRUE"),
+            ("MIN_APP_VERSION", "1.4.0"),
+            ("GOOGLE_CLIENT_ID_WEB", "web-id"),
+            ("GOOGLE_CLIENT_ID_ANDROID", " android-id "),
+        ])
+        .unwrap();
+        assert_eq!(c.password_min_length, 12);
+        assert_eq!(c.session_ttl_days, 7);
+        assert!(c.cookie_secure);
+        assert_eq!(c.min_app_version, "1.4.0");
+        assert_eq!(c.google_client_id_web.as_deref(), Some("web-id"));
+        assert_eq!(c.google_client_id_android.as_deref(), Some("android-id"));
+    }
+
+    #[test]
+    fn rejects_bad_auth_and_meta_values() {
+        for (name, value) in [
+            ("PASSWORD_MIN_LENGTH", "0"),
+            ("PASSWORD_MIN_LENGTH", "ten"),
+            ("SESSION_TTL_DAYS", "0"),
+            ("SESSION_TTL_DAYS", "-1"),
+            ("API_COOKIE_SECURE", "yes please"),
+            ("MIN_APP_VERSION", "1.2"),
+            ("MIN_APP_VERSION", "v1.2.3"),
+        ] {
+            let err = cfg(&[(name, value)]).unwrap_err();
+            assert!(err.0.contains(name), "{name}={value}: {err}");
+        }
     }
 
     #[test]

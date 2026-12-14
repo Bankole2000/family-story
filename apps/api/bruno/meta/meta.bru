@@ -1,0 +1,29 @@
+meta {
+  name: GET /v1/meta
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/v1/meta
+  body: none
+  auth: none
+}
+
+docs {
+  Public settings clients read before signing in: the api version, the oldest supported app
+  version (MIN_APP_VERSION) and the Google OAuth client IDs (null until configured).
+}
+
+tests {
+  test("answers 200 without authentication", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("reports the versions and Google client ids", function () {
+    const body = res.getBody();
+    expect(body.api_version).to.be.a("string").and.not.be.empty;
+    expect(body.min_app_version).to.match(/^\d+\.\d+\.\d+$/);
+    expect(body.google_client_ids).to.have.all.keys("web", "android");
+  });
+}
