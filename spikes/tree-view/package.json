@@ -1,0 +1,37 @@
+{
+  "name": "tree-view-spike",
+  "private": true,
+  "description": "Throwaway spike for TASK-018 (#38): compare tree-view libraries. Never merged.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 15178",
+    "build": "vite build",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "bundle-size": "node scripts/bundle-size.mjs"
+  },
+  "dependencies": {
+    "@dagrejs/dagre": "^3.1.5",
+    "@xyflow/vue": "^2.1.0",
+    "cytoscape": "^3.35.1",
+    "cytoscape-dagre": "^4.1.0",
+    "cytoscape-elk": "^2.4.0",
+    "d3-dag": "^2.0.0",
+    "d3-selection": "^3.0.0",
+    "d3-zoom": "^3.0.0",
+    "elkjs": "^0.12.2",
+    "family-chart": "^0.9.0",
+    "vue": "^3.5.46"
+  },
+  "devDependencies": {
+    "@types/d3-selection": "^3.0.14",
+    "@types/d3-zoom": "^3.0.9",
+    "@types/node": "^26.6.12",
+    "@vitejs/plugin-vue": "^6.0.11",
+    "jsdom": "^31.0.1",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.1"
+  }
+}

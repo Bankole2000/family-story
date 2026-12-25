@@ -1,0 +1,22 @@
+# Maintenance signals for the candidates (TASK-018 spike).
+# Run: gh api graphql -F query=@scripts/maintenance.graphql
+{
+  a: repository(owner: "cytoscape", name: "cytoscape.js") { ...R }
+  b: repository(owner: "cytoscape", name: "cytoscape.js-dagre") { ...R }
+  c: repository(owner: "cytoscape", name: "cytoscape.js-elk") { ...R }
+  d: repository(owner: "dagrejs", name: "dagre") { ...R }
+  e: repository(owner: "erikbrinkman", name: "d3-dag") { ...R }
+  f: repository(owner: "kieler", name: "elkjs") { ...R }
+  g: repository(owner: "xyflow", name: "xyflow") { ...R }
+  h: repository(owner: "bcakmakoglu", name: "vue-flow") { ...R }
+  i: repository(owner: "donatso", name: "family-chart") { ...R }
+}
+fragment R on Repository {
+  nameWithOwner
+  stargazerCount
+  pushedAt
+  isArchived
+  licenseInfo { spdxId }
+  issues(states: OPEN) { totalCount }
+  releases(last: 1) { nodes { tagName publishedAt } }
+}

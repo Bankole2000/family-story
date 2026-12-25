@@ -1,0 +1,195 @@
+{
+  "node": "v26.13.0",
+  "runs": 3,
+  "rows": [
+    {
+      "engine": "cytoscape-dagre",
+      "sample": {
+        "people": 17,
+        "missing": 0,
+        "couples": 6,
+        "partnersSameRow": 6,
+        "partnersAdjacent": 4,
+        "childAboveParent": 0,
+        "siblingRowsSplit": 0,
+        "rows": 4,
+        "overlaps": 0
+      },
+      "big": {
+        "people": 477,
+        "missing": 0,
+        "couples": 204,
+        "partnersSameRow": 204,
+        "partnersAdjacent": 180,
+        "childAboveParent": 0,
+        "siblingRowsSplit": 0,
+        "rows": 9,
+        "overlaps": 0
+      },
+      "layoutMs": 1764.8341,
+      "relayoutMs": 2078.702300000001
+    },
+    {
+      "engine": "cytoscape-elk",
+      "sample": {
+        "people": 17,
+        "missing": 0,
+        "couples": 6,
+        "partnersSameRow": 6,
+        "partnersAdjacent": 5,
+        "childAboveParent": 0,
+        "siblingRowsSplit": 0,
+        "rows": 4,
+        "overlaps": 0
+      },
+      "big": {
+        "people": 477,
+        "missing": 0,
+        "couples": 204,
+        "partnersSameRow": 204,
+        "partnersAdjacent": 143,
+        "childAboveParent": 0,
+        "siblingRowsSplit": 0,
+        "rows": 9,
+        "overlaps": 0
+      },
+      "layoutMs": 3229.130400000002,
+      "relayoutMs": 2120.552100000001
+    },
+    {
+      "engine": "dagre",
+      "sample": {
+        "people": 17,
+        "missing": 0,
+        "couples": 6,
+        "partnersSameRow": 6,
+        "partnersAdjacent": 4,
+        "childAboveParent": 0,
+        "siblingRowsSplit": 0,
+        "rows": 4,
+        "overlaps": 0
+      },
+      "big": {
+        "people": 477,
+        "missing": 0,
+        "couples": 204,
+        "partnersSameRow": 204,
+        "partnersAdjacent": 180,
+        "childAboveParent": 0,
+        "siblingRowsSplit": 0,
+        "rows": 9,
+        "overlaps": 0
+      },
+      "layoutMs": 347.5694000000076,
+      "relayoutMs": 757.2739000000001
+    },
+    {
+      "engine": "d3-dag-fast",
+      "sample": {
+        "people": 17,
+        "missing": 0,
+        "couples": 6,
+        "partnersSameRow": 6,
+        "partnersAdjacent": 3,
+        "childAboveParent": 0,
+        "siblingRowsSplit": 0,
+        "rows": 4,
+        "overlaps": 0
+      },
+      "big": {
+        "people": 477,
+        "missing": 0,
+        "couples": 204,
+        "partnersSameRow": 204,
+        "partnersAdjacent": 26,
+        "childAboveParent": 0,
+        "siblingRowsSplit": 0,
+        "rows": 9,
+        "overlaps": 0
+      },
+      "layoutMs": 169.23709999999846,
+      "relayoutMs": 121.94830000000366
+    },
+    {
+      "engine": "d3-dag-medium",
+      "sample": {
+        "people": 17,
+        "missing": 0,
+        "couples": 6,
+        "partnersSameRow": 6,
+        "partnersAdjacent": 5,
+        "childAboveParent": 0,
+        "siblingRowsSplit": 0,
+        "rows": 4,
+        "overlaps": 0
+      },
+      "big": {
+        "people": 477,
+        "missing": 0,
+        "couples": 204,
+        "partnersSameRow": 204,
+        "partnersAdjacent": 188,
+        "childAboveParent": 0,
+        "siblingRowsSplit": 0,
+        "rows": 9,
+        "overlaps": 0
+      },
+      "layoutMs": 1850.9829000000027,
+      "relayoutMs": 3220.7021999999997
+    },
+    {
+      "engine": "elkjs",
+      "sample": {
+        "people": 17,
+        "missing": 0,
+        "couples": 6,
+        "partnersSameRow": 6,
+        "partnersAdjacent": 5,
+        "childAboveParent": 0,
+        "siblingRowsSplit": 0,
+        "rows": 4,
+        "overlaps": 0
+      },
+      "big": {
+        "people": 477,
+        "missing": 0,
+        "couples": 204,
+        "partnersSameRow": 204,
+        "partnersAdjacent": 143,
+        "childAboveParent": 0,
+        "siblingRowsSplit": 0,
+        "rows": 9,
+        "overlaps": 0
+      },
+      "layoutMs": 1630.0962,
+      "relayoutMs": 1773.0776000000042
+    },
+    {
+      "engine": "family-chart",
+      "sample": {
+        "people": 15,
+        "missing": 2,
+        "couples": 5,
+        "partnersSameRow": 5,
+        "partnersAdjacent": 4,
+        "childAboveParent": 0,
+        "siblingRowsSplit": 0,
+        "rows": 4,
+        "overlaps": 0
+      },
+      "big": {
+        "people": 445,
+        "missing": 32,
+        "couples": 188,
+        "partnersSameRow": 188,
+        "partnersAdjacent": 173,
+        "childAboveParent": 0,
+        "siblingRowsSplit": 0,
+        "rows": 9,
+        "overlaps": 0
+      },
+      "layoutMs": 55.11269999999786,
+      "relayoutMs": 106.1478000000061
+    }
+  ]
+}

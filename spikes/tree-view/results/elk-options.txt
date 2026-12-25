@@ -1,0 +1,5 @@
+elkjs, 689 layout nodes, Node v26.13.0
+elk defaults (no spacing set): 2058 ms; partners adjacent 143/204; {"people":477,"missing":0,"couples":204,"partnersSameRow":204,"partnersAdjacent":143,"childAboveParent":0,"siblingRowsSplit":0,"rows":9,"overlaps":0}
+spike options: 1711 ms; partners adjacent 143/204; {"people":477,"missing":0,"couples":204,"partnersSameRow":204,"partnersAdjacent":143,"childAboveParent":0,"siblingRowsSplit":0,"rows":9,"overlaps":0}
+spike options + model order (partners kept together): 10322 ms; partners adjacent 161/204; {"people":477,"missing":0,"couples":204,"partnersSameRow":204,"partnersAdjacent":161,"childAboveParent":0,"siblingRowsSplit":0,"rows":9,"overlaps":0}
+spike options + BRANDES_KOEPF, thoroughness 1: 2024 ms; partners adjacent 135/204; {"people":477,"missing":0,"couples":204,"partnersSameRow":204,"partnersAdjacent":135,"childAboveParent":0,"siblingRowsSplit":0,"rows":9,"overlaps":0}
