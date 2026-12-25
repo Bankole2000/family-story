@@ -13,6 +13,8 @@ use crate::{config::Config, health::CHECK_TIMEOUT};
 pub struct AppState {
     pub pg: PgPool,
     pub neo4j: Neo4j,
+    /// The settings handlers read (password policy, session lifetime, `/v1/meta` values).
+    pub config: Arc<Config>,
 }
 
 impl AppState {
@@ -24,6 +26,7 @@ impl AppState {
         Ok(Self {
             pg,
             neo4j: Neo4j::new(config),
+            config: Arc::new(config.clone()),
         })
     }
 }

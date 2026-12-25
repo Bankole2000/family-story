@@ -1,0 +1,10 @@
+meta {
+  name: auth
+}
+
+docs {
+  Run in order: sign up (a new random email each run), me, sign out, sign in. They use token
+  sessions (`Authorization: Bearer`); the web's cookie sessions are covered by the api's
+  integration tests (apps/api/tests/auth.rs). Needs `just db-up`, `just api migrate` and
+  `just api dev`.
+}
