@@ -15,7 +15,7 @@ export const FIX_MARK = /<!--\s*agent:fixed\s+(\S+)(?:\s+by=(\S+))?\s*-->/g;
 
 /** Defaults for the agent loop settings (.github/risk-rules.json, "agents"); notify is an
  * optional @username or @org/team mentioned when the digest posts something new. */
-export const AGENT_DEFAULTS = { sessionTimeoutMinutes: 60, staleClaimHours: 24, maxFixRounds: 3 };
+export const AGENT_DEFAULTS = { sessionTimeoutMinutes: 120, staleClaimHours: 24, maxFixRounds: 3 };
 export function agentSettings(rules = {}) {
   const out = { ...AGENT_DEFAULTS, notify: '' };
   for (const [k, v] of Object.entries(rules.agents ?? {})) {
