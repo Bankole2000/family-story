@@ -46,7 +46,7 @@
 //   approve-milestone <M1> [--dry-run]
 //   release <issue>               Put a claimed task back in Todo and delete its branch
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { readFileSync, readdirSync, existsSync, writeFileSync, mkdtempSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hostname, tmpdir } from 'node:os';
@@ -57,7 +57,7 @@ import {
 import { classify, breakingOpenApiChanges, matchesAny, AUTHOR_MARK, REVIEWER_MARK } from './lib/risk.mjs';
 import { claimBranch, releaseBranch, git, worktreePath, worktrees, mainRoot, takeLock, remoteBranchAges, branchAgeHours } from './lib/claim.mjs';
 import { stuckReason, fixRounds, agentSettings } from './lib/stuck.mjs';
-import { salvagePlan, wipBranch, salvageNote } from './lib/salvage.mjs';
+import { saveWork, wipBranch, salvageNote } from './lib/salvage.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SELF = fileURLToPath(import.meta.url);
@@ -1300,42 +1300,8 @@ async function loopCommand(opts) {
   }
 }
 
-/**
- * Saves what a session left in its worktree: commits uncommitted files (salvagePlan decides
- * which) as work in progress, then pushes HEAD to `pushTo` if it has commits that `compareTo`
- * (the job's own branch on the remote; default `pushTo`) lacks.
- * Never throws: a failure is reported in the result.
- * @returns {{ pushedTo?: string, commits?: number, committed?: number, skipped?: object[], error?: string }}
- */
-function saveSessionWork(path, { name, ended, pushTo, compareTo = pushTo }) {
-  try {
-    if (!path || !existsSync(path)) return {};
-    const listed = git(['ls-files', '--modified', '--deleted', '--others', '--exclude-standard', '-z'], { cwd: path })
-      .split('\0').filter(Boolean);
-    const entries = [...new Set(listed)].map((p) => {
-      try { return { path: p, bytes: statSync(join(path, p)).size }; } catch { return { path: p, bytes: null }; }
-    });
-    const plan = salvagePlan(entries);
-    let committed = 0;
-    if (plan.commit.length) {
-      git(['add', '-A', '--', ...plan.commit], { cwd: path });
-      if (git(['diff', '--cached', '--name-only'], { cwd: path })) {
-        git(['commit', '--quiet', '--no-verify', '-m', `wip: unfinished work from ${name}`, '-m', `Saved by scripts/agent when the session ${ended}. Not reviewed or checked.`], { cwd: path });
-        committed = plan.commit.length;
-      }
-    }
-    // Commits the remote doesn't have yet: compared with the job's branch there, or the default branch.
-    const base = (() => {
-      try { git(['fetch', '--quiet', 'origin', `+refs/heads/${compareTo}:refs/remotes/origin/${compareTo}`], { cwd: path }); return `origin/${compareTo}`; } catch { return `origin/${repo().defaultBranch}`; }
-    })();
-    const commits = Number(git(['rev-list', '--count', `${base}..HEAD`], { cwd: path })) || 0;
-    if (!commits) return { skipped: plan.skipped };
-    git(['push', '--quiet', 'origin', `HEAD:refs/heads/${pushTo}`], { cwd: path });
-    return { pushedTo: pushTo, commits: commits - (committed ? 1 : 0), committed, skipped: plan.skipped };
-  } catch (e) {
-    return { error: String(e.message).split('\n')[0] };
-  }
-}
+/** saveWork (scripts/lib/salvage.mjs) with this repository's git and default branch. */
+const saveSessionWork = (path, opts) => saveWork(path, { ...opts, git, defaultBranch: () => repo().defaultBranch });
 
 // What happens when a session ends without finishing its job. Unpushed work is saved first:
 // onto the task's own branch while it has no PR, otherwise onto an agent-wip/ backup branch,
