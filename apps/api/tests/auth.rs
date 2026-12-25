@@ -159,7 +159,7 @@ async fn token_sessions_sign_up_out_and_in_again() {
     assert_eq!(
         account.as_object().unwrap().len(),
         3,
-        "account = {{id, email, display_name}}"
+        "an account has exactly id, email and display_name"
     );
 
     let res = send(&app, with_bearer(Method::GET, "/v1/me", &token)).await;
