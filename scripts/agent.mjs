@@ -57,6 +57,7 @@ import {
 import { classify, breakingOpenApiChanges, matchesAny, AUTHOR_MARK, REVIEWER_MARK } from './lib/risk.mjs';
 import { claimBranch, releaseBranch, git, worktreePath, worktrees, mainRoot, takeLock, remoteBranchAges, branchAgeHours } from './lib/claim.mjs';
 import { stuckReason, fixRounds, agentSettings } from './lib/stuck.mjs';
+import { saveWork, wipBranch, salvageNote } from './lib/salvage.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SELF = fileURLToPath(import.meta.url);
@@ -820,13 +821,17 @@ const commandsTable = {
     const branch = branchName(issue.number, issue.title);
     const open = gh(['pr', 'list', '--head', branch, '--state', 'open', '--json', 'number'], { json: true });
     if (open.length) throw new Error(`#${n} has an open PR (#${open[0].number}); close it first.`);
-    try { git(['push', '--quiet', 'origin', `:refs/heads/${branch}`], { cwd: ROOT }); } catch { /* no branch */ }
     const path = worktreePath(ROOT, branch);
+    // The branch and its worktree are deleted below: keep what only the worktree has on a backup branch first.
+    const saved = saveSessionWork(path, { name: 'the owner release', ended: 'was released by the owner', pushTo: wipBranch(branch), compareTo: branch });
+    if (saved.error) throw new Error(`#${n}: the worktree ${path} has work that couldn't be saved (${saved.error}); nothing was released.`);
+    if (saved.pushedTo) console.log(salvageNote(saved));
+    try { git(['push', '--quiet', 'origin', `:refs/heads/${branch}`], { cwd: ROOT }); } catch { /* no branch */ }
     if (existsSync(path)) { try { git(['worktree', 'remove', '--force', path], { cwd: mainRoot(ROOT) }); git(['branch', '-D', branch], { cwd: mainRoot(ROOT) }); } catch { /* kept */ } }
     new Board().set(issue, 'Status', 'Todo');
     for (const a of issue.assignees) gh(['issue', 'edit', String(n), '--remove-assignee', a.login], { allowFail: true });
     gh(['issue', 'edit', String(n), '--remove-label', HUMAN_LABEL], { allowFail: true });
-    comment(n, `Released by the owner: back in Todo; the branch \`${branch}\` was deleted.`);
+    comment(n, `Released by the owner: back in Todo; the branch \`${branch}\` was deleted.${saved.pushedTo ? ` ${salvageNote(saved)}` : ''}`);
     console.log(`#${n} is back in Todo.`);
   },
 
@@ -1295,14 +1300,24 @@ async function loopCommand(opts) {
   }
 }
 
-// What happens when a session ends without finishing its job.
+/** saveWork (scripts/lib/salvage.mjs) with this repository's git and default branch. */
+const saveSessionWork = (path, opts) => saveWork(path, { ...opts, git, defaultBranch: () => repo().defaultBranch });
+
+// What happens when a session ends without finishing its job. Unpushed work is saved first:
+// onto the task's own branch while it has no PR, otherwise onto an agent-wip/ backup branch,
+// so a half-done change never lands on a PR branch (where auto-merge could take it) or a lock.
 function afterSession(role, job, name, ended) {
   if (role === 'work') {
     const pr = gh(['pr', 'list', '--head', job.branch, '--state', 'all', '--json', 'number'], { json: true });
+    const saved = saveSessionWork(job.path, { name, ended, pushTo: pr.length ? wipBranch(job.branch) : job.branch, compareTo: job.branch });
+    const note = salvageNote(saved);
     const status = new Board().get(getIssue(job.issue.number), 'Status');
     if (!pr.length && status === 'In Progress') {
-      commandsTable.block([job.issue.number], { reason: `The agent session (${name}) ${ended} without a PR or a reason. The branch ${job.branch} has its work so far.` });
+      commandsTable.block([job.issue.number], { reason: `The agent session (${name}) ${ended} without a PR or a reason. ${note}` });
+    } else if (saved.pushedTo || saved.error) {
+      prComment(pr[0].number, `The agent session (${name}) ${ended}. ${note}`);
     }
+    if (saved.pushedTo || saved.error) console.log(`[${name}] ${note}`);
   } else if (role === 'review') {
     const labels = gh(['pr', 'view', String(job.pr.number), '--json', 'labels'], { json: true }).labels.map((l) => l.name);
     if (!labels.includes(RULES.agentReviewLabel)) {
@@ -1312,14 +1327,18 @@ function afterSession(role, job, name, ended) {
   } else if (role === 'fix') {
     const now = gh(['pr', 'view', String(job.pr.number), '--json', 'headRefOid,labels'], { json: true });
     if (now.headRefOid === job.pr.headRefOid && !now.labels.some((l) => l.name === HUMAN_LABEL)) {
+      const saved = saveSessionWork(job.path, { name, ended, pushTo: wipBranch(job.pr.headRefName), compareTo: job.pr.headRefName });
+      const note = saved.pushedTo || saved.error ? ` ${salvageNote(saved)}` : '';
       // Counts as a round, so a PR that can't be fixed reaches the owner after agents.maxFixRounds.
-      prComment(job.pr.number, `<!-- agent:fixed none by=${name} -->\nA fix session (${name}) ${ended} without pushing a fix (${job.detail}).`);
+      prComment(job.pr.number, `<!-- agent:fixed none by=${name} -->\nA fix session (${name}) ${ended} without pushing a fix (${job.detail}).${note}`);
       releaseLock(job.lock);
       console.log(`[${name}] no fix pushed on PR #${job.pr.number}; recorded the attempt and released it.`);
     }
   } else if (role === 'apply') {
     const pr = gh(['pr', 'list', '--head', APPLY_BRANCH, '--state', 'open', '--json', 'number'], { json: true });
     if (!pr.length) {
+      const saved = saveSessionWork(job.path, { name, ended, pushTo: wipBranch(APPLY_BRANCH), compareTo: APPLY_BRANCH });
+      if (saved.pushedTo || saved.error) console.log(`[${name}] ${salvageNote(saved)}`);
       const freed = releaseBranch({ cwd: ROOT, branch: APPLY_BRANCH, sha: job.sha });
       console.log(`[${name}] the editor session ${ended} without a PR; ${freed ? 'released the branch' : `${APPLY_BRANCH} has commits: finish or delete it`}.`);
     }

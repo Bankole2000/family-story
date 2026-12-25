@@ -49,7 +49,7 @@
   "riskLabels": { "high": "risk:high", "medium": "risk:medium", "low": "risk:low" },
   "agents": {
     "$comment": "Settings for scripts/agent loops (docs/GITHUB.md, Running agents). sessionTimeoutMinutes: an agent session running longer is stopped and its job handed back. staleClaimHours: scripts/agent cleanup releases locks and blocks claimed tasks with no commits for this long. maxFixRounds: fix rounds on one PR before it goes to the owner. notify: an @username or @org/team mentioned when the digest issue has something new (empty: subscribe to the issue instead).",
-    "sessionTimeoutMinutes": 60,
+    "sessionTimeoutMinutes": 120,
     "staleClaimHours": 24,
     "maxFixRounds": 3,
     "notify": ""
