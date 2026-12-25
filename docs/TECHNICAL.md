@@ -1,8 +1,8 @@
 # Technical Specification
 
-Status: In review | Owner: @bankole2000 | Version: 0.4 | Last updated: 2026-12-13
+Status: In review | Owner: @bankole2000 | Version: 0.4 | Last updated: 2026-12-25
 References: FEATURES.md, PRD.md, DESIGN.md
-<!-- review:focus ADR-008, "Mobile capabilities", "The exception is SeaweedFS", ADR-009, "Writes to both stores", "Person photos (M1)", "Consumer auth", "Versioning", "Installed clients", "Forced upgrade", "Authentication", "Google sign-in", "Claimed relationships" -->
+<!-- review:focus ADR-008, "Mobile capabilities", "The exception is SeaweedFS", ADR-009, "Writes to both stores", "Person photos (M1)", "Consumer auth", "Versioning", "Installed clients", "Forced upgrade", "Authentication", "Google sign-in", "Claimed relationships", "Tree view (TASK-018)", "Recommendation" -->
 
 ## Architecture overview
 Two clients, one server, two databases (all proposed; see the ADRs below):
@@ -31,7 +31,7 @@ One row per deployable app in `apps/`, per shared package in `packages/`, and fo
 
 | Component | Path | Kind | Stack and version | Deploys to | Owner | Requirements |
 |---|---|---|---|---|---|---|
-| web | apps/web | Web client | Vue 3, TypeScript, Vite (ADR-005); graph and tree drawing library {{chosen in M0, e.g. Cytoscape.js, d3, Vue Flow}} | {{hosting}} | @bankole2000 | FR-001 to FR-033 |
+| web | apps/web | Web client | Vue 3, TypeScript, Vite (ADR-005); tree view drawn with Vue Flow (`@xyflow/vue`) and laid out by generation with `@dagrejs/dagre` (Tree view, below; TASK-018) | {{hosting}} | @bankole2000 | FR-001 to FR-033 |
 | app | apps/app | Mobile client, Desktop client | Tauri 2 (Rust shell) with the same Vue 3 and TypeScript front end (ADR-008); minimum OS versions (owner, 2026-11-28, Tauri 2 defaults): iOS 14, Android 7.0 (API 24), Windows 10, macOS 10.15, current Ubuntu LTS | {{App Store / Google Play / desktop distribution}} | @bankole2000 | FR-001 to FR-033, except the admin-only FR-022 and FR-031 review screens (web only) |
 | api | apps/api | Server/API | Rust, axum, tokio (ADR-006); Neo4j (ADR-004); PostgreSQL with sqlx (ADR-007) | {{hosting}} | @bankole2000 | FR-001 to FR-033 |
 | api-contract | packages/api-contract | Shared package | OpenAPI spec generated from the api (e.g. utoipa), with a TypeScript client generated from it for web and app | Not deployed | @bankole2000 | — |
@@ -160,5 +160,34 @@ M0 check, 2026-11-29, against Tauri 2.12 (wry 0.57.4).
 - **iOS:** {{Not checked on iOS yet. It needs a Mac to run `tauri ios init` and the simulator, or an iPhone for push and background upload; the iOS rows above come from the plugins' Swift source only}}.
 - **Overall:** nothing found so far needs Capacitor. Background upload needs custom native code in either framework, and push waits for the provider choice. The owner decides whether ADR-008 stands.
 
+### Tree view (TASK-018)
+Spike, 2026-12-14, re-run 2026-12-25. Throwaway Vue 3 pages for each candidate on the same synthetic tree: 4 generations, partners with a divorce, siblings, a friend and a pet, plus a 500-person tree. The code is on the unmerged branch `38-tree-view-spike-code` (`spikes/tree-view`; its README says how to open the pages).
+
+- **Layout approach** (every layered candidate): each partnership, or a single parent, becomes a small "union" node, so partner → union → child. Each generation then takes two layers, and partners share a row. Friends, pets and other non-family links are never in the layout: they are placed next to the person they belong to afterwards and drawn as an overlay. Showing or hiding them never moves the family (tested for every candidate).
+- **How it was measured:** layout in Node, median of 3 runs after a warm-up (`pnpm run test`), and bundle size minified and gzipped (`pnpm run bundle-size`). Rendering, pan and zoom, and touch weren't measured: agents don't open browsers or devices, so the owner checks the pages (`pnpm run dev`, with `--host 0.0.0.0` for a phone). Timings vary by about 2× between runs; the 2026-12-25 run is shown.
+- **"Partners adjacent"** means no other person sits between a couple on their row. "Left out" means people the layout doesn't show.
+
+| Candidate | Layout by generation, partners side by side (500 people) | Non-family links as an overlay | Pan, zoom, centre on a person | Touch in a mobile WebView | Layout / re-layout, 500 people | Render, 500 people | Bundle, gzipped | Licence | Maintenance (2026-12) |
+|---|---|---|---|---|---|---|---|---|---|
+| Cytoscape.js + dagre | All on generation rows; partners adjacent 88% (180/204); none left out | Yes | Built in (`cy.animate({ center })`) | Built in (pinch, drag); not tested on a device | 1.8 s / 2.1 s | Not tested (no browser) | 167 KB | MIT | Active: 3.35.1, pushed 2026-12-09, 11k stars |
+| Cytoscape.js + ELK | All on rows; partners adjacent 70% | Yes | Built in | Built in; not tested on a device | 3.2 s / 2.1 s | Not tested | 621 KB | MIT; elkjs EPL-2.0 | Active |
+| d3-dag + SVG + d3-zoom | "medium": partners adjacent 92%; "fast": 13% | Yes | d3-zoom; centring is a few lines | d3-zoom (pinch, drag); not tested on a device | medium 1.9 s / 3.2 s; fast 0.17 s / 0.12 s | Not tested | 71 KB | MIT | Active but one maintainer: 2.0.0, pushed 2026-12-01, 1.5k stars |
+| Vue Flow (`@xyflow/vue`) + elkjs | All on rows; partners adjacent 70% | Yes | Built in (`setCenter`, `fitView`) | Built in (d3-zoom inside); not tested on a device | 1.6 s / 1.8 s | Not tested | 547 KB | MIT; elkjs EPL-2.0 or GPL-3.0 | Active: xyflow pushed 2026-12-23, 39k stars; elkjs pushed 2026-12-18 |
+| **Vue Flow (`@xyflow/vue`) + `@dagrejs/dagre`** | All on rows; partners adjacent 88%; none left out | Yes | Built in | Built in; not tested on a device | 0.35 s / 0.76 s | Not tested | 86 KB | MIT | Active: `@xyflow/vue` 2.1.0 (2026-12-10), dagre 3.1.5 (2026-12-11) |
+| family-chart | Partners adjacent 92%, but it shows only the main person's ancestors and descendants: 32 of 477 left out; centring re-roots and re-lays out the tree | Yes (overlay) | Built in, but centring re-roots | d3-zoom; not tested on a device | 0.06 s / 0.11 s | Not tested | 53 KB | ISC on npm, MIT in the repository | Slower: 0.9.0 (2025-10), pushed 2026-04-08, 813 stars |
+
+- **Recommendation:** Vue Flow (`@xyflow/vue`) for drawing, `@dagrejs/dagre` for the layout, with the union-node approach above, in `packages/ui`, so web and the app share it.
+  - **Nodes are Vue components:** person cards, photos, focus and keyboard handling come from `packages/ui` rather than from a canvas.
+  - **Fast and small:** layout is under a second at 500 people, and the bundle is the second smallest (86 KB). Pan, zoom, centre and touch are built in.
+  - **Both libraries are MIT and actively maintained.**
+  - The layout sits behind one function (`layout(tree) → positions`), so the engine can change without touching the drawing.
+- **Main risk:** dagre doesn't keep every couple together. 12% (24 of 204) had a sibling or cousin between them. The tree view needs a post-pass that reorders each row to put partners next to each other, or a switch to d3-dag "medium" (92%, but 2 to 4 s at 500 people, so in a Web Worker). Re-layout after an edit also takes about 0.8 s at 500 people. Run it off the main thread, or lay out only the changed branch, if that's felt in use.
+- **Not chosen:**
+  - **family-chart:** leaves people out and re-roots on centring, which doesn't fit a whole-family view.
+  - **ELK variants:** about 480 KB more to download, with EPL or GPL licensing.
+  - **Cytoscape.js:** canvas nodes, slower, 167 KB.
+- **To confirm in TASK-021:** render time and touch on a phone or the Android WebView.
+- **Owner's choice:** merging this section picks the recommendation. To pick another candidate, ask for changes and name it.
+
 ## Open decisions and approval
-Revision 0.3 approved by Bankole on 2026-11-28 (docs/reviews/2026-11-28-TECHNICAL.md). Revision 0.4 (the owner's M1 decisions of 2026-11-29 and 2026-12-11, TASK-010) is in review. Unresolved: ADR-002 (infrastructure-as-code tool), hosting, email verification before launch, and the remaining placeholders.
+Revision 0.3 approved by Bankole on 2026-11-28 (docs/reviews/2026-11-28-TECHNICAL.md). Revision 0.4 (the owner's M1 decisions of 2026-11-29 and 2026-12-11, TASK-010) is in review. The tree-view library (TASK-018) is picked when the owner merges its PR. Unresolved: ADR-002 (infrastructure-as-code tool), hosting, email verification before launch, and the remaining placeholders.
