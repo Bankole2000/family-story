@@ -10,6 +10,8 @@ const bru = (method, url) => `meta {\n  name: x\n}\n\n${method} {\n  url: ${url}
 test('normalizes path parameters and trailing slashes', () => {
   assert.equal(normalizePath('/trees/{treeId}/people/'), '/trees/{}/people');
   assert.equal(normalizePath('/trees/:id?x=1'), '/trees/{}');
+  // Bruno's variable syntax: two pairs of braces around the name.
+  assert.equal(normalizePath(`/v1/trees/${'{'.repeat(2)}treeId${'}'.repeat(2)}`), '/v1/trees/{}');
   assert.equal(normalizePath('/'), '/');
 });
 

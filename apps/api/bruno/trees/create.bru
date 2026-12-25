@@ -1,0 +1,46 @@
+meta {
+  name: POST /v1/trees
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/v1/trees
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "name": "Bruno's family",
+    "fictional": false
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 201) {
+    bru.setVar("treeId", res.getBody().id);
+  }
+}
+
+docs {
+  Creates a private tree owned by the caller, with the caller as its first person
+  (root_person_id). 422 validation_failed for an empty or too long name.
+}
+
+tests {
+  test("answers 201 with a private tree the caller owns", function () {
+    expect(res.getStatus()).to.equal(201);
+    const tree = res.getBody();
+    expect(tree.name).to.equal("Bruno's family");
+    expect(tree.visibility).to.equal("private");
+    expect(tree.requires_approval).to.equal(true);
+    expect(tree.fictional).to.equal(false);
+    expect(tree.role).to.equal("owner");
+    expect(tree.root_person_id).to.be.a("string");
+  });
+}

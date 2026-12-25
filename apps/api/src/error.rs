@@ -88,6 +88,25 @@ impl ApiError {
         )
     }
 
+    /// 404 `not_found` for a resource the caller can't see. A tree the caller isn't a member of,
+    /// and anything in it, gets this same answer as one that doesn't exist (BR-001).
+    pub fn not_found_resource() -> Self {
+        Self::new(
+            StatusCode::NOT_FOUND,
+            "not_found",
+            "This doesn't exist, or you don't have access to it.",
+        )
+    }
+
+    /// 403 `forbidden`: a member whose role doesn't allow this.
+    pub fn forbidden() -> Self {
+        Self::new(
+            StatusCode::FORBIDDEN,
+            "forbidden",
+            "Your role in this tree doesn't allow this.",
+        )
+    }
+
     pub fn internal() -> Self {
         Self::new(
             StatusCode::INTERNAL_SERVER_ERROR,

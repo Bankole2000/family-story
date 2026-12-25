@@ -14,6 +14,7 @@ pub const DEFAULT_CORS_ORIGINS: &str =
 pub const DEFAULT_PASSWORD_MIN_LENGTH: usize = 10;
 pub const DEFAULT_SESSION_TTL_DAYS: u32 = 30;
 pub const DEFAULT_MIN_APP_VERSION: &str = "0.0.0";
+pub const DEFAULT_OUTBOX_RETRY_SECONDS: u64 = 5;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Config {
@@ -35,6 +36,9 @@ pub struct Config {
     /// Google OAuth client IDs reported by `/v1/meta`; `None` until configured.
     pub google_client_id_web: Option<String>,
     pub google_client_id_android: Option<String>,
+    /// Seconds between the worker's passes over pending graph changes; failed changes back off
+    /// from this, doubling up to 64 times it.
+    pub outbox_retry_seconds: u64,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -124,6 +128,19 @@ impl Config {
             )));
         }
 
+        let outbox_retry_seconds = match get("OUTBOX_RETRY_SECONDS") {
+            Some(v) => v
+                .parse::<u64>()
+                .ok()
+                .filter(|n| (1..=3600).contains(n))
+                .ok_or_else(|| {
+                    ConfigError(format!(
+                        "OUTBOX_RETRY_SECONDS is not a number of seconds from 1 to 3600: {v:?}"
+                    ))
+                })?,
+            None => DEFAULT_OUTBOX_RETRY_SECONDS,
+        };
+
         Ok(Self {
             host,
             port,
@@ -139,6 +156,7 @@ impl Config {
             min_app_version,
             google_client_id_web: get("GOOGLE_CLIENT_ID_WEB"),
             google_client_id_android: get("GOOGLE_CLIENT_ID_ANDROID"),
+            outbox_retry_seconds,
         })
     }
 
@@ -217,6 +235,7 @@ mod tests {
         assert_eq!(c.min_app_version, "0.0.0");
         assert_eq!(c.google_client_id_web, None);
         assert_eq!(c.google_client_id_android, None);
+        assert_eq!(c.outbox_retry_seconds, 5);
     }
 
     #[test]
@@ -248,6 +267,8 @@ mod tests {
             ("API_COOKIE_SECURE", "yes please"),
             ("MIN_APP_VERSION", "1.2"),
             ("MIN_APP_VERSION", "v1.2.3"),
+            ("OUTBOX_RETRY_SECONDS", "0"),
+            ("OUTBOX_RETRY_SECONDS", "soon"),
         ] {
             let err = cfg(&[(name, value)]).unwrap_err();
             assert!(err.0.contains(name), "{name}={value}: {err}");

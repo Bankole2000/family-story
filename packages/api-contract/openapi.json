@@ -244,6 +244,172 @@
           }
         }
       }
+    },
+    "/v1/trees": {
+      "get": {
+        "tags": [
+          "trees"
+        ],
+        "summary": "The trees the caller belongs to, with their role in each, newest first.",
+        "operationId": "list_trees",
+        "responses": {
+          "200": {
+            "description": "The caller's trees",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TreeList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session_cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "trees"
+        ],
+        "summary": "Creates a tree owned by the caller, with the caller as its first person.",
+        "operationId": "create_tree",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTreeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Tree created: private, requires approval, owned by the caller, opening on the caller's person",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tree"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`csrf_required`: a cookie session without `X-CSRF: 1`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`validation_failed`, with `fields`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session_cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/trees/{tree_id}": {
+      "get": {
+        "tags": [
+          "trees"
+        ],
+        "summary": "One tree the caller belongs to.",
+        "operationId": "get_tree",
+        "parameters": [
+          {
+            "name": "tree_id",
+            "in": "path",
+            "description": "The tree's id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The tree",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tree"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such tree, or the caller isn't a member",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session_cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -293,6 +459,22 @@
           "ok",
           "error"
         ]
+      },
+      "CreateTreeRequest": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "fictional": {
+            "type": "boolean",
+            "description": "A tree of invented people (a story or a game), kept apart from real families. Default\nfalse."
+          },
+          "name": {
+            "type": "string",
+            "example": "The Lovelace family"
+          }
+        }
       },
       "ErrorBody": {
         "type": "object",
@@ -433,6 +615,15 @@
           }
         }
       },
+      "Role": {
+        "type": "string",
+        "description": "A member's role in a tree.",
+        "enum": [
+          "owner",
+          "contributor",
+          "viewer"
+        ]
+      },
       "SessionKind": {
         "type": "string",
         "description": "How the client holds its session.",
@@ -486,6 +677,68 @@
             "$ref": "#/components/schemas/SessionKind"
           }
         }
+      },
+      "Tree": {
+        "type": "object",
+        "description": "A tree, as its members see it.",
+        "required": [
+          "id",
+          "name",
+          "visibility",
+          "requires_approval",
+          "fictional",
+          "role",
+          "root_person_id"
+        ],
+        "properties": {
+          "fictional": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string",
+            "description": "UUIDv7.",
+            "example": "01939d6e-7f3a-7c2b-9d4e-5f6a7b8c9d0e"
+          },
+          "name": {
+            "type": "string"
+          },
+          "requires_approval": {
+            "type": "boolean",
+            "description": "Whether changes by non-owners need the owner's approval. Owners' own changes never do."
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role",
+            "description": "The caller's role in this tree."
+          },
+          "root_person_id": {
+            "type": "string",
+            "description": "The person the tree opens on: its creator."
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/Visibility"
+          }
+        }
+      },
+      "TreeList": {
+        "type": "object",
+        "required": [
+          "trees"
+        ],
+        "properties": {
+          "trees": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Tree"
+            }
+          }
+        }
+      },
+      "Visibility": {
+        "type": "string",
+        "description": "Who can see a tree. Only `private` exists in M1.",
+        "enum": [
+          "private"
+        ]
       }
     },
     "securitySchemes": {
@@ -512,6 +765,10 @@
     {
       "name": "meta",
       "description": "Public settings clients read before signing in"
+    },
+    {
+      "name": "trees",
+      "description": "Family trees and the caller's role in each. Non-members get 404 for a tree and anything in it"
     }
   ]
 }

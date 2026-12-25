@@ -17,6 +17,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let config = Config::from_env()?;
     let state = AppState::new(&config)?;
+    // Creates the Neo4j constraints and applies graph changes that didn't reach Neo4j at once.
+    api::graph::spawn_worker(state.clone());
     let app = api::app(state, &config);
 
     let listener = tokio::net::TcpListener::bind(config.addr()).await?;
