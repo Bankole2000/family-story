@@ -1,0 +1,28 @@
+meta {
+  name: GET /v1/trees/{tree_id}
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/v1/trees/{{treeId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  One tree the caller belongs to. 404 not_found for a tree that doesn't exist or that the
+  caller isn't a member of.
+}
+
+tests {
+  test("answers 200 with the tree", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.equal(bru.getVar("treeId"));
+    expect(res.getBody().role).to.equal("owner");
+  });
+}

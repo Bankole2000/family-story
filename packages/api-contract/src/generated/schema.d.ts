@@ -130,6 +130,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/trees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The trees the caller belongs to, with their role in each, newest first. */
+        get: operations["list_trees"];
+        put?: never;
+        /** Creates a tree owned by the caller, with the caller as its first person. */
+        post: operations["create_tree"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/trees/{tree_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One tree the caller belongs to. */
+        get: operations["get_tree"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -156,6 +191,15 @@ export interface components {
         };
         /** @enum {string} */
         CheckStatus: "ok" | "error";
+        CreateTreeRequest: {
+            /**
+             * @description A tree of invented people (a story or a game), kept apart from real families. Default
+             *     false.
+             */
+            fictional?: boolean;
+            /** @example The Lovelace family */
+            name: string;
+        };
         ErrorBody: {
             error: components["schemas"]["ErrorDetail"];
         };
@@ -222,6 +266,11 @@ export interface components {
             min_app_version: string;
         };
         /**
+         * @description A member's role in a tree.
+         * @enum {string}
+         */
+        Role: "owner" | "contributor" | "viewer";
+        /**
          * @description How the client holds its session.
          * @enum {string}
          */
@@ -241,6 +290,31 @@ export interface components {
             password: string;
             session: components["schemas"]["SessionKind"];
         };
+        /** @description A tree, as its members see it. */
+        Tree: {
+            fictional: boolean;
+            /**
+             * @description UUIDv7.
+             * @example 01939d6e-7f3a-7c2b-9d4e-5f6a7b8c9d0e
+             */
+            id: string;
+            name: string;
+            /** @description Whether changes by non-owners need the owner's approval. Owners' own changes never do. */
+            requires_approval: boolean;
+            /** @description The caller's role in this tree. */
+            role: components["schemas"]["Role"];
+            /** @description The person the tree opens on: its creator. */
+            root_person_id: string;
+            visibility: components["schemas"]["Visibility"];
+        };
+        TreeList: {
+            trees: components["schemas"]["Tree"][];
+        };
+        /**
+         * @description Who can see a tree. Only `private` exists in M1.
+         * @enum {string}
+         */
+        Visibility: "private";
     };
     responses: never;
     parameters: never;
@@ -513,6 +587,127 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MetaResponse"];
+                };
+            };
+        };
+    };
+    list_trees: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The caller's trees */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TreeList"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    create_tree: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTreeRequest"];
+            };
+        };
+        responses: {
+            /** @description Tree created: private, requires approval, owned by the caller, opening on the caller's person */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tree"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `csrf_required`: a cookie session without `X-CSRF: 1` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `validation_failed`, with `fields` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_tree: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The tree's id */
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The tree */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tree"];
+                };
+            };
+            /** @description `unauthenticated` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found`: no such tree, or the caller isn't a member */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
         };

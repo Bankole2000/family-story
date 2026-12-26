@@ -14,6 +14,7 @@ pub const DEFAULT_CORS_ORIGINS: &str =
 pub const DEFAULT_PASSWORD_MIN_LENGTH: usize = 10;
 pub const DEFAULT_SESSION_TTL_DAYS: u32 = 30;
 pub const DEFAULT_MIN_APP_VERSION: &str = "0.0.0";
+pub const DEFAULT_OUTBOX_RETRY_SECONDS: u64 = 5;
 /// Google's signing keys for ID tokens.
 pub const DEFAULT_GOOGLE_JWKS_URL: &str = "https://www.googleapis.com/oauth2/v3/certs";
 pub const DEFAULT_GOOGLE_JWKS_TIMEOUT_MS: u64 = 3000;
@@ -38,6 +39,9 @@ pub struct Config {
     /// Google OAuth client IDs reported by `/v1/meta`; `None` until configured.
     pub google_client_id_web: Option<String>,
     pub google_client_id_android: Option<String>,
+    /// Seconds between the worker's passes over pending graph changes; failed changes back off
+    /// from this, doubling up to 64 times it.
+    pub outbox_retry_seconds: u64,
     /// Whether a Google sign-in whose email matches a password account signs in to it and links
     /// the Google account (owner, 2026-12-11). When false it answers 409 `account_exists`.
     pub google_link_by_email: bool,
@@ -157,6 +161,19 @@ impl Config {
             )));
         }
 
+        let outbox_retry_seconds = match get("OUTBOX_RETRY_SECONDS") {
+            Some(v) => v
+                .parse::<u64>()
+                .ok()
+                .filter(|n| (1..=3600).contains(n))
+                .ok_or_else(|| {
+                    ConfigError(format!(
+                        "OUTBOX_RETRY_SECONDS is not a number of seconds from 1 to 3600: {v:?}"
+                    ))
+                })?,
+            None => DEFAULT_OUTBOX_RETRY_SECONDS,
+        };
+
         Ok(Self {
             host,
             port,
@@ -172,6 +189,7 @@ impl Config {
             min_app_version,
             google_client_id_web: get("GOOGLE_CLIENT_ID_WEB"),
             google_client_id_android: get("GOOGLE_CLIENT_ID_ANDROID"),
+            outbox_retry_seconds,
             google_link_by_email,
             google_jwks_url: get("GOOGLE_JWKS_URL")
                 .unwrap_or_else(|| DEFAULT_GOOGLE_JWKS_URL.to_string()),
@@ -254,6 +272,7 @@ mod tests {
         assert_eq!(c.min_app_version, "0.0.0");
         assert_eq!(c.google_client_id_web, None);
         assert_eq!(c.google_client_id_android, None);
+        assert_eq!(c.outbox_retry_seconds, 5);
         assert!(c.google_link_by_email);
         assert_eq!(
             c.google_jwks_url,
@@ -291,6 +310,8 @@ mod tests {
             ("API_COOKIE_SECURE", "yes please"),
             ("MIN_APP_VERSION", "1.2"),
             ("MIN_APP_VERSION", "v1.2.3"),
+            ("OUTBOX_RETRY_SECONDS", "0"),
+            ("OUTBOX_RETRY_SECONDS", "soon"),
             ("GOOGLE_LINK_BY_EMAIL", "maybe"),
             ("GOOGLE_JWKS_TIMEOUT_MS", "0"),
             ("GOOGLE_JWKS_TIMEOUT_MS", "fast"),

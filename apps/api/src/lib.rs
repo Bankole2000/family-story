@@ -6,12 +6,15 @@ pub mod auth;
 pub mod config;
 pub mod error;
 pub mod google;
+pub mod graph;
 pub mod health;
 pub mod json;
 pub mod meta;
 pub mod password;
+pub mod permissions;
 pub mod request_id;
 pub mod state;
+pub mod trees;
 
 use axum::{
     Router,
@@ -40,6 +43,9 @@ use crate::{config::Config, state::AppState};
         google::google_signin,
         accounts::me,
         meta::meta,
+        trees::create_tree,
+        trees::list_trees,
+        trees::get_tree,
     ),
     components(schemas(
         health::HealthResponse,
@@ -56,12 +62,18 @@ use crate::{config::Config, state::AppState};
         accounts::MeResponse,
         meta::MetaResponse,
         meta::GoogleClientIds,
+        permissions::Role,
+        trees::CreateTreeRequest,
+        trees::Visibility,
+        trees::Tree,
+        trees::TreeList,
     )),
     modifiers(&SessionSecurity),
     tags(
         (name = "health", description = "Whether the api and its databases are working"),
         (name = "auth", description = "Accounts and sessions. Cookie sessions send `X-CSRF: 1` on unsafe requests"),
         (name = "meta", description = "Public settings clients read before signing in"),
+        (name = "trees", description = "Family trees and the caller's role in each. Non-members get 404 for a tree and anything in it"),
     )
 )]
 pub struct ApiDoc;
@@ -99,6 +111,8 @@ fn v1() -> Router<AppState> {
         .route("/auth/google", post(google::google_signin))
         .route("/me", get(accounts::me))
         .route("/meta", get(meta::meta))
+        .route("/trees", post(trees::create_tree).get(trees::list_trees))
+        .route("/trees/{tree_id}", get(trees::get_tree))
 }
 
 /// The full application: `routes()` with the standard middleware.

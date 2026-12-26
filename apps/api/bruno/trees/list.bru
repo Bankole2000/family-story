@@ -1,0 +1,27 @@
+meta {
+  name: GET /v1/trees
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/v1/trees
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  The trees the caller belongs to, newest first, with the caller's role in each.
+}
+
+tests {
+  test("lists the tree just created", function () {
+    expect(res.getStatus()).to.equal(200);
+    const ids = res.getBody().trees.map((t) => t.id);
+    expect(ids).to.include(bru.getVar("treeId"));
+  });
+}

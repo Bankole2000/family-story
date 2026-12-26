@@ -8,10 +8,13 @@ import { fileURLToPath } from 'node:url';
 
 const METHODS = ['get', 'post', 'put', 'patch', 'delete', 'options', 'head', 'trace'];
 
-/** `/trees/{id}` and `/trees/:id` both become `/trees/{}`, so parameter names don't matter. */
+/**
+ * `/trees/{id}`, `/trees/:id` and Bruno's double-brace variables (`/trees/` + treeId in two pairs of
+ * braces) all become `/trees/{}`, so parameter names don't matter.
+ */
 export function normalizePath(path) {
   const p = path.split('?')[0].replace(/\/+$/, '') || '/';
-  return p.replace(/\{[^}]+\}|:[A-Za-z_][A-Za-z0-9_]*/g, '{}');
+  return p.replace(/\{\{[^}]+\}\}|\{[^}]+\}|:[A-Za-z_][A-Za-z0-9_]*/g, '{}');
 }
 
 /** `METHOD path` for every operation in an OpenAPI document. */
