@@ -3,10 +3,10 @@
 These instructions add to the repository root `AGENTS.md`; they never relax it. Read the root file first.
 
 ## What this package is
-- Purpose: the contract between the api and its clients: the OpenAPI spec the api generates (`openapi.json`), the TypeScript types generated from it, and `createApiClient(baseUrl)`, a typed client built on openapi-fetch (docs/TECHNICAL.md, API contracts; M0 wave contract, plan #13).
+- Purpose: the contract between the api and its clients: the OpenAPI spec the api generates (`openapi.json`), the TypeScript types generated from it, and `createApiClient(baseUrl, { auth })`, a typed client built on openapi-fetch that sends the session cookie or a bearer token (docs/TECHNICAL.md, API contracts; wave contracts, plans #13 and #60).
 - Kind: API contract
 - Produced by: api (`apps/api`), which writes `openapi.json` from its code (utoipa).
-- Used by: web (`apps/web`), app (`apps/app`, its Vue front end)
+- Used by: web (`apps/web`), app (`apps/app`, its Vue front end), ui (`packages/ui`)
 - Stack: TypeScript 6.0 (typescript-eslint supports only versions below 6.1), openapi-typescript (generator), openapi-fetch (runtime client), Vitest with type-level tests, ESLint and Prettier.
 
 ## Commands
