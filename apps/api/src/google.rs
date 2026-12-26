@@ -268,6 +268,9 @@ impl GoogleKeys {
 }
 
 /// rustls needs a process-wide crypto provider; the api uses ring.
+// rustls 0.23.49 deprecates its ring provider for having no post-quantum algorithms. Replacing
+// it means choosing another crypto library, so that is left as a separate decision.
+#[allow(deprecated)]
 fn install_crypto_provider() {
     // Already installed (by an earlier call) is fine.
     let _ = rustls::crypto::ring::default_provider().install_default();
