@@ -1,0 +1,39 @@
+meta {
+  name: POST /v1/auth/google
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/v1/auth/google
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "id_token": "not-a-real-google-id-token",
+    "session": "token"
+  }
+}
+
+docs {
+  Signs in with a Google ID token: to the account linked to that Google account, to the password
+  account with the same email (linking it, while GOOGLE_LINK_BY_EMAIL is true), or to a new account.
+  A real token needs a Google OAuth client, which the web and app get (TASK-024, TASK-025), so this
+  request only checks the refusals: 404 google_disabled while no GOOGLE_CLIENT_ID_* is set, and
+  otherwise 401 invalid_google_token for this fake token. Signing in with valid tokens is covered
+  by the api's integration tests (apps/api/tests/google.rs).
+}
+
+tests {
+  test("refuses a fake token", function () {
+    const code = res.getBody().error.code;
+    if (res.getStatus() === 404) {
+      expect(code).to.equal("google_disabled");
+    } else {
+      expect(res.getStatus()).to.equal(401);
+      expect(code).to.equal("invalid_google_token");
+    }
+  });
+}

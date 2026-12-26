@@ -21,6 +21,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Signs in with a Google ID token: to the account linked to this Google account, to the
+         *     password account with the same email (linking it, when `GOOGLE_LINK_BY_EMAIL` is true), or to
+         *     a new account without a password.
+         */
+        post: operations["google_signin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/signin": {
         parameters: {
             query?: never;
@@ -163,6 +184,11 @@ export interface components {
             /** @description `GOOGLE_CLIENT_ID_WEB`. */
             web: string | null;
         };
+        GoogleSigninRequest: {
+            /** @description The ID token from Google Sign-In (a JWT). */
+            id_token: string;
+            session: components["schemas"]["SessionKind"];
+        };
         HealthResponse: {
             /** @description Each dependency and its state. */
             checks: {
@@ -249,6 +275,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    google_signin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleSigninRequest"];
+            };
+        };
+        responses: {
+            /** @description Signed in; with `session: cookie` the response sets `fs_session` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthResponse"];
+                };
+            };
+            /** @description `invalid_google_token`: wrong signature, issuer, audience or expiry, or the email isn't verified */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `google_disabled`: no Google client ID is configured */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `account_exists`: a password account has this email and `GOOGLE_LINK_BY_EMAIL` is false, or it is linked to another Google account */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `validation_failed`, with `fields` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `google_unavailable`: Google's keys couldn't be fetched */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
         };
