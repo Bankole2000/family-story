@@ -21,6 +21,9 @@
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
     "build": "vite build && vue-tsc -p tsconfig.build.json"
   },
+  "dependencies": {
+    "@family-story/api-contract": "workspace:*"
+  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.11",
