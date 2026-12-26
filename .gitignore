@@ -88,3 +88,6 @@ Thumbs.db
 
 # Document bundle for tools/doc-reviewer.html (node tools/build-bundle.mjs)
 tools/docs-bundle.js
+
+# Codex hook copies (absolute paths to this machine): local only
+.codex/
