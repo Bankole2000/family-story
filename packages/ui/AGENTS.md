@@ -19,4 +19,5 @@ These instructions add to the repository root `AGENTS.md`; they never relax it. 
 - Public API: export everything consumers use from `src/index.ts`, and nothing else. Consumers import the source (package.json `exports`) and compile it in their own Vite build; `just ui build` checks that the package also builds on its own.
 - Accessibility: state is always written out in text, never shown by color alone. Prefer semantic elements and ARIA roles.
 - Styles are scoped to each component, with class names prefixed `fs-`.
-- Every component has tests next to it (`*.test.ts`), covering each state it can show.- Generated files: none (`dist/` is build output and gitignored).
+- Every component has tests next to it (`*.test.ts`), covering each state it can show.
+- Generated files: none (`dist/` is build output and gitignored).

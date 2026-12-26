@@ -6,7 +6,8 @@ These instructions add to the repository root `AGENTS.md`; they never relax it. 
 - Purpose: the contract between the api and its clients: the OpenAPI spec the api generates (`openapi.json`), the TypeScript types generated from it, and `createApiClient(baseUrl)`, a typed client built on openapi-fetch (docs/TECHNICAL.md, API contracts; M0 wave contract, plan #13).
 - Kind: API contract
 - Produced by: api (`apps/api`), which writes `openapi.json` from its code (utoipa).
-- Used by: web (`apps/web`), app (`apps/app`, its Vue front end)- Stack: TypeScript 6.0 (typescript-eslint supports only versions below 6.1), openapi-typescript (generator), openapi-fetch (runtime client), Vitest with type-level tests, ESLint and Prettier.
+- Used by: web (`apps/web`), app (`apps/app`, its Vue front end)
+- Stack: TypeScript 6.0 (typescript-eslint supports only versions below 6.1), openapi-typescript (generator), openapi-fetch (runtime client), Vitest with type-level tests, ESLint and Prettier.
 
 ## Commands
 `just api-contract test|lint|typecheck|build|generate|format` from the repo root (recipes in `packages/api-contract/justfile`); `just contracts` regenerates the spec and the types, and `just contracts-check` fails when either is out of date. The README [Commands](../../README.md#commands) section lists them.
