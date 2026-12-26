@@ -2,6 +2,8 @@
 //! contract, plan #60). They run the full router in-process against the local PostgreSQL and
 //! Neo4j (`just db-up`) and apply the migrations first. Every test uses its own accounts.
 
+use std::time::{Duration, Instant};
+
 use api::{config::Config, graph, permissions, state::AppState};
 use axum::{
     Router,
@@ -139,6 +141,28 @@ async fn graph_person(
     ))
 }
 
+/// Makes the pending graph changes of `tree_id` due now, instead of after their backoff.
+async fn make_due(pg: &PgPool, tree_id: Uuid) {
+    sqlx::query(
+        "UPDATE graph_outbox SET next_attempt_at = now() WHERE tree_id = $1 AND applied_at IS NULL",
+    )
+    .bind(tree_id)
+    .execute(pg)
+    .await
+    .unwrap();
+}
+
+/// How many graph changes of `tree_id` are pending.
+async fn pending(pg: &PgPool, tree_id: Uuid) -> i64 {
+    sqlx::query_scalar(
+        "SELECT count(*) FROM graph_outbox WHERE tree_id = $1 AND applied_at IS NULL",
+    )
+    .bind(tree_id)
+    .fetch_one(pg)
+    .await
+    .unwrap()
+}
+
 #[tokio::test]
 async fn a_new_tree_is_private_owned_and_opens_on_its_creator() {
     let (app, state, pg) = setup(&[]).await;
@@ -177,7 +201,8 @@ async fn a_new_tree_is_private_owned_and_opens_on_its_creator() {
         // Any other failure is a bug.
         let error = last_error.unwrap_or_default();
         assert!(error.starts_with("timed out"), "apply failed: {error}");
-        assert_eq!(graph::apply_tree(&state, tree_uuid).await, Ok(1));
+        // (Another test's worker may have retried it already, so the count isn't checked.)
+        assert!(graph::apply_tree(&state, tree_uuid).await.is_ok());
         assert!(outbox_row().await.unwrap().0, "the retry marks it applied");
     } else {
         assert_eq!(attempts, 0);
@@ -324,7 +349,7 @@ async fn members_who_cant_edit_are_forbidden() {
 async fn tree_names_are_validated() {
     let (app, _, _) = setup(&[]).await;
     let (token, _) = member(&app, "Ada").await;
-    for name in ["", "   ", &"x".repeat(101)] {
+    for name in ["", "   ", &"x".repeat(101), "a\0b"] {
         let res = create_tree(&app, &token, json!({"name": name})).await;
         assert_eq!(res.status(), StatusCode::UNPROCESSABLE_ENTITY);
         let body = json_body(res).await;
@@ -396,22 +421,65 @@ async fn with_neo4j_down_the_tree_is_created_and_the_graph_catches_up() {
     assert!(error.is_some());
     assert!(waits);
 
-    // Neo4j is "back": the worker's pass applies it.
-    let (_, up, _) = setup(&[]).await;
-    assert_eq!(graph::apply_tree(&up, tree_uuid).await, Ok(1));
+    // Neo4j is "back": the worker applies the change once it is due. The local database may hold
+    // other pending rows, so wait for this tree rather than count what a pass applied.
+    let (_, up, _) = setup(&[("OUTBOX_RETRY_SECONDS", "1")]).await;
+    make_due(&pg, tree_uuid).await;
+    let worker = graph::spawn_worker(up.clone());
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while pending(&pg, tree_uuid).await > 0 {
+        assert!(
+            Instant::now() < deadline,
+            "the worker didn't apply the change"
+        );
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    worker.abort();
     assert_eq!(
         graph_person(&up, tree_id, person_id).await,
         Some(("Grace".to_string(), Some(account_id.to_string())))
     );
-    let applied: bool =
-        sqlx::query_scalar("SELECT applied_at IS NOT NULL FROM graph_outbox WHERE tree_id = $1")
-            .bind(tree_uuid)
-            .fetch_one(&pg)
-            .await
-            .unwrap();
-    assert!(applied);
     // Nothing left to apply.
     assert_eq!(graph::apply_tree(&up, tree_uuid).await, Ok(0));
+}
+
+#[tokio::test]
+async fn a_tree_waits_for_its_oldest_change_to_be_due() {
+    let (down_app, _, pg) = setup(&[("NEO4J_URI", DOWN_NEO4J)]).await;
+    let (token, account_id) = member(&down_app, "Grace").await;
+    let tree = json_body(create_tree(&down_app, &token, json!({"name": "Backoff"})).await).await;
+    let tree_id = Uuid::parse_str(tree["id"].as_str().unwrap()).unwrap();
+    // The first change backs off for an hour; a newer change of the same tree is due now.
+    sqlx::query(
+        "UPDATE graph_outbox SET next_attempt_at = now() + interval '1 hour' WHERE tree_id = $1",
+    )
+    .bind(tree_id)
+    .execute(&pg)
+    .await
+    .unwrap();
+    let mut conn = pg.acquire().await.unwrap();
+    let rename = graph::GraphOp::CreateTree {
+        tree_id,
+        name: "Renamed".into(),
+    };
+    graph::enqueue(&mut conn, tree_id, Some(account_id), vec![rename])
+        .await
+        .unwrap();
+
+    let (_, up, _) = setup(&[]).await;
+    graph::apply_due(&up).await;
+    assert_eq!(pending(&pg, tree_id).await, 2, "the backoff holds");
+
+    // Once the oldest is due, both apply. A pass takes a limited number of trees, so allow a few
+    // in case the local database holds other pending rows.
+    make_due(&pg, tree_id).await;
+    for _ in 0..10 {
+        graph::apply_due(&up).await;
+        if pending(&pg, tree_id).await == 0 {
+            break;
+        }
+    }
+    assert_eq!(pending(&pg, tree_id).await, 0);
 }
 
 #[tokio::test]

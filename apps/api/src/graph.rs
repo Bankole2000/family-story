@@ -9,7 +9,13 @@
 //!
 //! Rows of one tree are applied in id order (UUIDv7, so creation order): a row is applied only
 //! when no earlier row of its tree is pending. Every operation is idempotent (MERGE and SET),
-//! so applying a row twice, by the request and the worker at once, is harmless.
+//! so applying a row twice, by the request and the worker at once, is harmless while no later row
+//! changes the same data.
+//!
+//! Known limit: nothing serialises the rows of one tree yet. With overlapping transactions, a row
+//! with an earlier id can commit after a later one was applied, and the worker can replay a row
+//! after a newer one. Today each tree gets a single row, so neither can happen. Before edits
+//! write more rows (TASK-015), lock the tree while enqueuing and while applying.
 //!
 //! Every query takes its values as parameters; nothing is built from strings.
 
@@ -171,13 +177,16 @@ pub async fn apply_tree(state: &AppState, tree_id: Uuid) -> Result<usize, String
     Ok(applied)
 }
 
-/// One worker pass: applies the pending rows of every tree that has a row due. Returns how many
-/// were applied.
+/// One worker pass: applies the pending rows of every tree whose oldest pending row is due (up to
+/// `WORKER_BATCH` trees). Newer rows wait for the oldest, so its backoff holds for the whole tree.
+/// Returns how many were applied.
 pub async fn apply_due(state: &AppState) -> usize {
     let trees: Vec<Uuid> = match sqlx::query_scalar(
-        "SELECT tree_id FROM graph_outbox
-         WHERE applied_at IS NULL AND next_attempt_at <= now()
-         GROUP BY tree_id ORDER BY min(id) LIMIT $1",
+        "SELECT tree_id FROM (
+             SELECT DISTINCT ON (tree_id) tree_id, id, next_attempt_at FROM graph_outbox
+             WHERE applied_at IS NULL ORDER BY tree_id, id
+         ) oldest
+         WHERE next_attempt_at <= now() ORDER BY id LIMIT $1",
     )
     .bind(WORKER_BATCH)
     .fetch_all(&state.pg)

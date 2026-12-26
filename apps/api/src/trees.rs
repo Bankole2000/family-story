@@ -121,13 +121,21 @@ pub async fn create_tree(
 ) -> Result<(StatusCode, Json<Tree>), ApiError> {
     let name = req.name.trim().to_string();
     let length = name.chars().count();
-    if length == 0 || length > MAX_TREE_NAME_LENGTH {
-        let mut fields = BTreeMap::new();
-        fields.insert(
+    let problem = if length == 0 || length > MAX_TREE_NAME_LENGTH {
+        Some(format!(
+            "Enter a name of 1 to {MAX_TREE_NAME_LENGTH} characters."
+        ))
+    } else if name.contains('\0') {
+        // PostgreSQL text can't store it.
+        Some("Remove the unsupported character from the name.".into())
+    } else {
+        None
+    };
+    if let Some(problem) = problem {
+        return Err(ApiError::validation(BTreeMap::from([(
             "name".into(),
-            format!("Enter a name of 1 to {MAX_TREE_NAME_LENGTH} characters."),
-        );
-        return Err(ApiError::validation(fields));
+            problem,
+        )])));
     }
 
     let tree_id = Uuid::now_v7();
