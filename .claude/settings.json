@@ -36,6 +36,7 @@
       "Bash(gh pr diff:*)",
       "Bash(node tools/build-bundle.mjs:*)",
       "Bash(git merge origin/:*)",
+      "Bash(git merge origin/main:*)",
       "Bash(gh run view:*)",
       "Bash(just:*)",
       "Bash(pnpm install:*)",
