@@ -279,7 +279,8 @@ pub async fn me(auth: Auth) -> Json<MeResponse> {
     })
 }
 
-fn signed_in(
+/// The response for a new session: the account, and the token or the `fs_session` cookie.
+pub(crate) fn signed_in(
     state: &AppState,
     status: StatusCode,
     account: Account,

@@ -5,6 +5,7 @@ pub mod accounts;
 pub mod auth;
 pub mod config;
 pub mod error;
+pub mod google;
 pub mod health;
 pub mod json;
 pub mod meta;
@@ -36,6 +37,7 @@ use crate::{config::Config, state::AppState};
         accounts::signup,
         accounts::signin,
         accounts::signout,
+        google::google_signin,
         accounts::me,
         meta::meta,
     ),
@@ -49,6 +51,7 @@ use crate::{config::Config, state::AppState};
         auth::SessionKind,
         accounts::SignupRequest,
         accounts::SigninRequest,
+        google::GoogleSigninRequest,
         accounts::AuthResponse,
         accounts::MeResponse,
         meta::MetaResponse,
@@ -93,6 +96,7 @@ fn v1() -> Router<AppState> {
         .route("/auth/signup", post(accounts::signup))
         .route("/auth/signin", post(accounts::signin))
         .route("/auth/signout", post(accounts::signout))
+        .route("/auth/google", post(google::google_signin))
         .route("/me", get(accounts::me))
         .route("/meta", get(meta::meta))
 }

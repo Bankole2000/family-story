@@ -10,9 +10,15 @@ default-run = "api"
 [dependencies]
 argon2 = { version = "0.5.3", features = ["std"] }
 axum = "0.8.9"
+base64 = "0.22.1"
 dotenvy = "0.15.7"
 getrandom = "0.3.4"
 neo4rs = "0.8.0"
+# Fetches Google's signing keys (JWKS) over HTTPS, with rustls on ring (TASK-013).
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no-provider", "json"] }
+# Verifies Google ID token signatures (RS256), and is rustls's crypto provider.
+ring = "0.17.14"
+rustls = { version = "0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 sha2 = "0.10.9"

@@ -14,6 +14,9 @@ pub const DEFAULT_CORS_ORIGINS: &str =
 pub const DEFAULT_PASSWORD_MIN_LENGTH: usize = 10;
 pub const DEFAULT_SESSION_TTL_DAYS: u32 = 30;
 pub const DEFAULT_MIN_APP_VERSION: &str = "0.0.0";
+/// Google's signing keys for ID tokens.
+pub const DEFAULT_GOOGLE_JWKS_URL: &str = "https://www.googleapis.com/oauth2/v3/certs";
+pub const DEFAULT_GOOGLE_JWKS_TIMEOUT_MS: u64 = 3000;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Config {
@@ -35,6 +38,13 @@ pub struct Config {
     /// Google OAuth client IDs reported by `/v1/meta`; `None` until configured.
     pub google_client_id_web: Option<String>,
     pub google_client_id_android: Option<String>,
+    /// Whether a Google sign-in whose email matches a password account signs in to it and links
+    /// the Google account (owner, 2026-12-11). When false it answers 409 `account_exists`.
+    pub google_link_by_email: bool,
+    /// Where Google's signing keys are fetched from; tests point it at a local server.
+    pub google_jwks_url: String,
+    /// How long fetching Google's keys may take, in milliseconds.
+    pub google_jwks_timeout_ms: u64,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -116,6 +126,29 @@ impl Config {
                 )));
             }
         };
+        let google_link_by_email = match get("GOOGLE_LINK_BY_EMAIL").map(|v| v.to_ascii_lowercase())
+        {
+            None => true,
+            Some(v) if v == "true" || v == "1" => true,
+            Some(v) if v == "false" || v == "0" => false,
+            Some(v) => {
+                return Err(ConfigError(format!(
+                    "GOOGLE_LINK_BY_EMAIL is not true or false: {v:?}"
+                )));
+            }
+        };
+        let google_jwks_timeout_ms = match get("GOOGLE_JWKS_TIMEOUT_MS") {
+            Some(v) => v
+                .parse::<u64>()
+                .ok()
+                .filter(|n| (100..=60_000).contains(n))
+                .ok_or_else(|| {
+                    ConfigError(format!(
+                        "GOOGLE_JWKS_TIMEOUT_MS is not a number of milliseconds from 100 to 60000: {v:?}"
+                    ))
+                })?,
+            None => DEFAULT_GOOGLE_JWKS_TIMEOUT_MS,
+        };
         let min_app_version =
             get("MIN_APP_VERSION").unwrap_or_else(|| DEFAULT_MIN_APP_VERSION.to_string());
         if !is_version(&min_app_version) {
@@ -139,6 +172,10 @@ impl Config {
             min_app_version,
             google_client_id_web: get("GOOGLE_CLIENT_ID_WEB"),
             google_client_id_android: get("GOOGLE_CLIENT_ID_ANDROID"),
+            google_link_by_email,
+            google_jwks_url: get("GOOGLE_JWKS_URL")
+                .unwrap_or_else(|| DEFAULT_GOOGLE_JWKS_URL.to_string()),
+            google_jwks_timeout_ms,
         })
     }
 
@@ -217,6 +254,12 @@ mod tests {
         assert_eq!(c.min_app_version, "0.0.0");
         assert_eq!(c.google_client_id_web, None);
         assert_eq!(c.google_client_id_android, None);
+        assert!(c.google_link_by_email);
+        assert_eq!(
+            c.google_jwks_url,
+            "https://www.googleapis.com/oauth2/v3/certs"
+        );
+        assert_eq!(c.google_jwks_timeout_ms, 3000);
     }
 
     #[test]
@@ -248,6 +291,9 @@ mod tests {
             ("API_COOKIE_SECURE", "yes please"),
             ("MIN_APP_VERSION", "1.2"),
             ("MIN_APP_VERSION", "v1.2.3"),
+            ("GOOGLE_LINK_BY_EMAIL", "maybe"),
+            ("GOOGLE_JWKS_TIMEOUT_MS", "0"),
+            ("GOOGLE_JWKS_TIMEOUT_MS", "fast"),
         ] {
             let err = cfg(&[(name, value)]).unwrap_err();
             assert!(err.0.contains(name), "{name}={value}: {err}");
