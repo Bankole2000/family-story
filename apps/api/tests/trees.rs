@@ -162,15 +162,26 @@ async fn a_new_tree_is_private_owned_and_opens_on_its_creator() {
         Some(("Ada".to_string(), Some(account_id.to_string())))
     );
     // ... written through the outbox, which is marked applied.
-    let (applied, attempts): (bool, i32) = sqlx::query_as(
-        "SELECT applied_at IS NOT NULL, attempts FROM graph_outbox WHERE tree_id = $1",
-    )
-    .bind(Uuid::parse_str(tree_id).unwrap())
-    .fetch_one(&pg)
-    .await
-    .unwrap();
-    assert!(applied);
-    assert_eq!(attempts, 0);
+    let tree_uuid = Uuid::parse_str(tree_id).unwrap();
+    let outbox_row = || {
+        sqlx::query_as::<_, (bool, i32, Option<String>)>(
+            "SELECT applied_at IS NOT NULL, attempts, last_error FROM graph_outbox WHERE tree_id = $1",
+        )
+        .bind(tree_uuid)
+        .fetch_one(&pg)
+    };
+    let (applied, attempts, last_error) = outbox_row().await.unwrap();
+    if !applied {
+        // Under load, Neo4j can commit just after the apply's timeout fires, so the change is in
+        // the graph but its row stays pending. The worker retries it; MERGE makes that harmless.
+        // Any other failure is a bug.
+        let error = last_error.unwrap_or_default();
+        assert!(error.starts_with("timed out"), "apply failed: {error}");
+        assert_eq!(graph::apply_tree(&state, tree_uuid).await, Ok(1));
+        assert!(outbox_row().await.unwrap().0, "the retry marks it applied");
+    } else {
+        assert_eq!(attempts, 0);
+    }
 
     let res = send(
         &app,

@@ -7,7 +7,7 @@ use neo4rs::{ConfigBuilder, Graph};
 use sqlx::{PgPool, postgres::PgPoolOptions};
 use tokio::sync::Mutex;
 
-use crate::{config::Config, health::CHECK_TIMEOUT};
+use crate::{config::Config, google::GoogleKeys, health::CHECK_TIMEOUT};
 
 #[derive(Clone)]
 pub struct AppState {
@@ -15,6 +15,8 @@ pub struct AppState {
     pub neo4j: Neo4j,
     /// The settings handlers read (password policy, session lifetime, `/v1/meta` values).
     pub config: Arc<Config>,
+    /// Google's ID-token signing keys, cached (TASK-013).
+    pub google: Arc<GoogleKeys>,
 }
 
 impl AppState {
@@ -27,6 +29,10 @@ impl AppState {
             pg,
             neo4j: Neo4j::new(config),
             config: Arc::new(config.clone()),
+            google: Arc::new(GoogleKeys::new(
+                config.google_jwks_url.clone(),
+                std::time::Duration::from_millis(config.google_jwks_timeout_ms),
+            )),
         })
     }
 }

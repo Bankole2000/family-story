@@ -41,6 +41,87 @@
         }
       }
     },
+    "/v1/auth/google": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Signs in with a Google ID token: to the account linked to this Google account, to the\npassword account with the same email (linking it, when `GOOGLE_LINK_BY_EMAIL` is true), or to\na new account without a password.",
+        "operationId": "google_signin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleSigninRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in; with `session: cookie` the response sets `fs_session`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_google_token`: wrong signature, issuer, audience or expiry, or the email isn't verified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`google_disabled`: no Google client ID is configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`account_exists`: a password account has this email and `GOOGLE_LINK_BY_EMAIL` is false, or it is linked to another Google account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`validation_failed`, with `fields`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`google_unavailable`: Google's keys couldn't be fetched",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/auth/signin": {
       "post": {
         "tags": [
@@ -542,6 +623,22 @@
               "null"
             ],
             "description": "`GOOGLE_CLIENT_ID_WEB`."
+          }
+        }
+      },
+      "GoogleSigninRequest": {
+        "type": "object",
+        "required": [
+          "id_token",
+          "session"
+        ],
+        "properties": {
+          "id_token": {
+            "type": "string",
+            "description": "The ID token from Google Sign-In (a JWT)."
+          },
+          "session": {
+            "$ref": "#/components/schemas/SessionKind"
           }
         }
       },
